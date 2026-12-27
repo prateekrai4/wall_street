@@ -1,0 +1,258 @@
+"""ASX 300 range scanner: Research screener, Live watchlist, Strategy backtest.
+
+Run from the project folder:  streamlit run app/streamlit_app.py
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from rangescan import data, pipeline  # noqa: E402
+from rangescan.ranking import TREND_FILTERS  # noqa: E402
+from rangescan.settings import (  # noqa: E402
+    NAMED_OPTIONS, STRICT_MIN_SPAN_DAYS, STRICT_MIN_TOUCHES, from_options, load_defaults,
+)
+
+RESULTS_DIR = Path(os.environ.get("RANGESCAN_RESULTS_DIR", pipeline.DEFAULT_OUT))
+PRICES_DIR = Path(os.environ.get("RANGESCAN_PRICES_DIR", data.DEFAULT_PRICES_DIR))
+
+HORIZON_LABELS = {"short": "Short (40-120 trading days)", "long": "Long (250+ trading days)"}
+OPTION_HELP = {
+    "swing_strength": "Bars on each side that make a swing high or low",
+    "tolerance_atr": "Touch and breakout tolerance, as a multiple of 14-day ATR",
+    "min_inside_share": "Share of closes that must stay inside the band",
+    "breakout_closes": "Consecutive closes beyond a level that count as a breakout",
+    "reset_atr": "Move away from a level (in ATR) before another touch or test counts",
+    "min_width_atr": "Minimum range width, as a multiple of 14-day ATR",
+}
+TABLE_COLUMNS = {
+    "rank": "Rank", "asx_code": "Code", "company_name": "Company", "score": "Reliability score",
+    "hold_rate": "Hold rate", "holds": "Holds", "tests": "Tests", "ranges": "Ranges",
+    "time_in_range": "Time in range", "open_ranges": "Open now", "latest_support": "Latest support",
+    "latest_resistance": "Latest resistance", "latest_status": "Latest status",
+}
+
+
+def _stamp(path: Path) -> float:
+    return path.stat().st_mtime if path.exists() else 0.0
+
+
+@st.cache_data(show_spinner=False)
+def load_results(results_dir: str, stamp: float):
+    base = Path(results_dir)
+    read = lambda name: pd.read_csv(base / name, dtype={"asx_code": str}, keep_default_na=False, na_values=[""])
+    summary = json.loads((base / "run_summary.json").read_text())
+    return read("ranges.csv"), read("scores.csv"), summary
+
+
+@st.cache_data(show_spinner=False)
+def load_names() -> dict:
+    universe = data.load_universe()
+    return dict(zip(universe["asx_code"], universe["company_name"]))
+
+
+@st.cache_data(show_spinner=False)
+def load_bars(code: str) -> pd.DataFrame | None:
+    cleaned, _, _ = pipeline.load_clean(PRICES_DIR, code)
+    return cleaned
+
+
+def screener_table(ranges: pd.DataFrame, scores: pd.DataFrame, horizon: str, trend: str, show_all: bool) -> pd.DataFrame:
+    table = scores[(scores["horizon"] == horizon) & (scores["trend_filter"] == trend)].copy()
+    if not show_all:
+        table = table[~table["insufficient_evidence"].astype(str).str.lower().eq("true")]
+    sel = ranges[ranges["horizon"] == horizon]
+    if trend != "all":
+        sel = sel[sel["trend_at_confirmation"] == trend]
+    latest = sel.sort_values("confirmation_date").groupby("asx_code").tail(1).set_index("asx_code")
+    table["latest_support"] = table["asx_code"].map(latest["support"])
+    table["latest_resistance"] = table["asx_code"].map(latest["resistance"])
+    table["latest_status"] = table["asx_code"].map(latest["status"])
+    table["company_name"] = table["asx_code"].map(load_names())
+    return table[list(TABLE_COLUMNS)].rename(columns=TABLE_COLUMNS)
+
+
+def _dates(cell) -> list[pd.Timestamp]:
+    if not isinstance(cell, str) or not cell:
+        return []
+    return [pd.Timestamp(d) for d in cell.split(";")]
+
+
+def range_chart(code: str, bars: pd.DataFrame, stock_ranges: pd.DataFrame) -> go.Figure:
+    fig = go.Figure(go.Candlestick(
+        x=bars["date"], open=bars["open"], high=bars["high"], low=bars["low"], close=bars["close"],
+        name=code, showlegend=False,
+    ))
+    by_date = bars.set_index("date")
+    marks = {k: ([], []) for k in ("Support touch", "Resistance touch", "Test", "Excused ex-dividend day", "Breakout")}
+
+    for i, r in enumerate(stock_ranges.itertuples()):
+        start = pd.Timestamp(r.first_touch_date)
+        end = pd.Timestamp(r.end_date) if isinstance(r.end_date, str) and r.end_date else bars["date"].iloc[-1]
+        for level, name, color in ((r.support, "Support", "#2e7d32"), (r.resistance, "Resistance", "#c62828")):
+            fig.add_trace(go.Scatter(
+                x=[start, end], y=[level, level], mode="lines", name=name, legendgroup=name,
+                showlegend=i == 0, line=dict(color=color, width=2),
+                hovertemplate=f"{name} %{{y:.3f}}<extra>range {r.range_no}</extra>",
+            ))
+        fig.add_vline(x=pd.Timestamp(r.confirmation_date), line=dict(color="#1565c0", dash="dot", width=1))
+        for d in _dates(r.support_touch_dates):
+            marks["Support touch"][0].append(d)
+            marks["Support touch"][1].append(by_date["low"].get(d, r.support))
+        for d in _dates(r.resistance_touch_dates):
+            marks["Resistance touch"][0].append(d)
+            marks["Resistance touch"][1].append(by_date["high"].get(d, r.resistance))
+        for d in _dates(r.support_test_dates):
+            marks["Test"][0].append(d)
+            marks["Test"][1].append(r.support)
+        for d in _dates(r.resistance_test_dates):
+            marks["Test"][0].append(d)
+            marks["Test"][1].append(r.resistance)
+        for d in _dates(r.excused_exdiv_dates):
+            marks["Excused ex-dividend day"][0].append(d)
+            marks["Excused ex-dividend day"][1].append(by_date["close"].get(d, r.support))
+        if r.breakout_direction:
+            d = pd.Timestamp(r.end_date)
+            marks["Breakout"][0].append(d)
+            marks["Breakout"][1].append(by_date["close"].get(d, r.support))
+
+    styles = {
+        "Support touch": dict(symbol="triangle-up", color="#2e7d32", size=10),
+        "Resistance touch": dict(symbol="triangle-down", color="#c62828", size=10),
+        "Test": dict(symbol="circle-open", color="#555555", size=8),
+        "Excused ex-dividend day": dict(symbol="diamond", color="#f9a825", size=9),
+        "Breakout": dict(symbol="x", color="#000000", size=12),
+    }
+    for name, (xs, ys) in marks.items():
+        if xs:
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="markers", name=name, marker=styles[name]))
+    fig.add_trace(go.Scatter(
+        x=[None], y=[None], mode="lines", name="Confirmation date", line=dict(color="#1565c0", dash="dot"),
+    ))
+    fig.update_layout(
+        height=520, margin=dict(l=10, r=10, t=30, b=10), xaxis_rangeslider_visible=False,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
+    )
+    return fig
+
+
+def settings_panel(summary: dict):
+    active = summary.get("settings", {})
+    with st.expander("Detection settings and re-run"):
+        st.caption(
+            f"Fixed Strict rules: at least {STRICT_MIN_TOUCHES} touches per side and at least "
+            f"{STRICT_MIN_SPAN_DAYS} trading days. Current results used: "
+            + ", ".join(f"{k} = {active.get(k)}" for k in NAMED_OPTIONS)
+        )
+        defaults = load_defaults()
+        values = {}
+        cols = st.columns(3)
+        for i, name in enumerate(NAMED_OPTIONS):
+            default = getattr(defaults, name)
+            with cols[i % 3]:
+                if isinstance(default, int):
+                    values[name] = st.number_input(name, min_value=1, value=int(default), step=1,
+                                                   help=OPTION_HELP[name], key=f"opt_{name}")
+                else:
+                    values[name] = st.number_input(name, min_value=0.01, value=float(default), step=0.05,
+                                                   help=OPTION_HELP[name], key=f"opt_{name}")
+        if st.button("Re-run analysis with these settings", key="rerun"):
+            try:
+                settings = from_options(values)
+            except ValueError as err:
+                st.error(str(err))
+                return
+            with st.spinner("Analysing the universe (about 30 seconds)..."):
+                pipeline.run(settings, out_dir=RESULTS_DIR, prices_dir=PRICES_DIR)
+            st.cache_data.clear()
+            st.rerun()
+
+
+def screener(ranges: pd.DataFrame, scores: pd.DataFrame, summary: dict):
+    triggers = summary["return_triggers"]
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Stocks analysed", f"{summary['processed']} / {summary['universe_size']}")
+    c2.metric("Confirmed ranges", summary["ranges_total"])
+    c3.metric("Short / long", f"{summary['ranges_by_horizon']['short']} / {summary['ranges_by_horizon']['long']}")
+    c4.metric("Return triggers", "Fired" if triggers["any_fired"] else "None fired")
+    if triggers["any_fired"]:
+        st.warning("A return trigger from the Shape Brief fired: " +
+                   ", ".join(k for k, v in triggers.items() if v and k != "any_fired"))
+
+    f1, f2, f3 = st.columns([2, 2, 1])
+    horizon = f1.selectbox("Horizon", ["short", "long"], format_func=HORIZON_LABELS.get, key="horizon")
+    trend = f2.selectbox("Trend at confirmation", list(TREND_FILTERS), key="trend")
+    show_all = f3.checkbox("Show insufficient evidence", value=False, key="show_all")
+
+    table = screener_table(ranges, scores, horizon, trend, show_all)
+    st.caption(
+        "Reliability score = 90% Wilson lower bound of the pooled post-confirmation hold rate. "
+        "Ties break on time in range, then number of ranges. Fewer than 2 tests = insufficient evidence."
+    )
+    st.dataframe(
+        table, hide_index=True, width="stretch",
+        column_config={
+            "Reliability score": st.column_config.NumberColumn(format="%.3f"),
+            "Hold rate": st.column_config.NumberColumn(format="percent"),
+            "Time in range": st.column_config.NumberColumn(format="percent"),
+            "Latest support": st.column_config.NumberColumn(format="%.3f"),
+            "Latest resistance": st.column_config.NumberColumn(format="%.3f"),
+        },
+    )
+    if table.empty:
+        st.info("No stocks match these filters.")
+        return
+
+    code = st.selectbox("Stock", table["Code"].tolist(), key="stock",
+                        format_func=lambda c: f"{c} - {load_names().get(c, '')}")
+    stock_ranges = ranges[(ranges["asx_code"] == code) & (ranges["horizon"] == horizon)]
+    if trend != "all":
+        stock_ranges = stock_ranges[stock_ranges["trend_at_confirmation"] == trend]
+    bars = load_bars(code)
+    if bars is None:
+        st.info("No usable price history for this stock.")
+        return
+    st.plotly_chart(range_chart(code, bars, stock_ranges), width="stretch", key="chart")
+    st.dataframe(
+        stock_ranges[[
+            "range_no", "support", "resistance", "width_pct", "first_touch_date", "confirmation_date",
+            "trend_at_confirmation", "share_uptrend", "share_downtrend", "share_sideways",
+            "tests", "holds", "hold_rate", "status", "end_date", "excused_exdiv_dates",
+        ]],
+        hide_index=True, width="stretch",
+    )
+    with st.expander("Skipped stocks and data coverage"):
+        st.write(f"Data coverage: {summary['data_coverage']:.1%} of the universe.")
+        st.dataframe(pd.DataFrame(summary["skipped_stocks"]), hide_index=True, width="stretch")
+    settings_panel(summary)
+
+
+def main():
+    st.set_page_config(page_title="ASX Range Scanner", layout="wide")
+    st.title("ASX 300 range scanner")
+    summary_path = RESULTS_DIR / "run_summary.json"
+    if not summary_path.exists():
+        st.warning("No results yet. Run `python -m rangescan run` from the project folder, then reload.")
+        return
+    ranges, scores, summary = load_results(str(RESULTS_DIR), _stamp(summary_path))
+    screener_tab, watchlist_tab, backtest_tab = st.tabs(["Research screener", "Live watchlist", "Strategy backtest"])
+    with screener_tab:
+        screener(ranges, scores, summary)
+    with watchlist_tab:
+        st.info("Live watchlist: coming in the next slice. It will list confirmed ranges that are still "
+                "intact today and how close each stock is to its support or resistance.")
+    with backtest_tab:
+        st.info("Strategy backtest: coming in a later slice. It will simulate buying near support and "
+                "selling near resistance after confirmation, with stops and trading costs.")
+
+
+main()

@@ -1,0 +1,5531 @@
+{
+  "run_timestamp_utc": "2026-12-27T06:31:26Z",
+  "yfinance_version": "1.2.0",
+  "pandas_version": "2.3.3",
+  "python_version": "3.9.6",
+  "parameters": {
+    "period": "5y",
+    "interval": "1d",
+    "auto_adjust": false,
+    "actions": true,
+    "group_by": "ticker",
+    "threads_batch": true,
+    "batch_size": 50,
+    "retry": "individual, threads=False, sleeps [3, 6]s",
+    "tz_cache_location": "/private/tmp/claude-501/-Users-prateekrai-Developer-Github-BCG-project-share/7ce497ea-43ee-4d54-8192-49955e653404/scratchpad/yf_cache",
+    "row_filter": "dropped rows where Open/High/Low/Close/Adj Close/Volume are all NaN (kept if a dividend/split falls on that date)",
+    "price_note": "Close/Open/High/Low are Yahoo split-adjusted but not dividend-adjusted (auto_adjust=False); Adj Close is dividend+split adjusted"
+  },
+  "universe_file": "data/universe/asx300_composite.csv",
+  "counts": {
+    "requested": 330,
+    "succeeded": 324,
+    "failed": 6,
+    "succeeded_first_pass": 324,
+    "recovered_on_retry": 0,
+    "current_requested": 296,
+    "current_succeeded": 296,
+    "not_current_requested": 34,
+    "not_current_succeeded": 28
+  },
+  "wall_clock_seconds": 74.6,
+  "symbols_with_no_data": [
+    {
+      "asx_code": "ASK",
+      "yahoo_symbol": "ASK.AX",
+      "in_current_index": false,
+      "change_type": "removed",
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")",
+      "assessment": "expected: Code change ASK -> SKG (Storage King Group, ~2026-07-06). Yahoo moved the full history to SKG.AX (SKG.csv starts 2023-08-01), so nothing is lost.",
+      "universe_note": "CODE CHANGE, not an index exit: renamed Storage King Group, ASX code ASK -> SKG (company filings give 2026-07-06). Kept so the pre-rename Yahoo history can be attempted. Seen in FNArena Wayback snapshots 20251229..20260513."
+    },
+    {
+      "asx_code": "IFL",
+      "yahoo_symbol": "IFL.AX",
+      "in_current_index": false,
+      "change_type": "removed",
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")",
+      "assessment": "expected: Delisted after takeover by Daintree BidCo (S&P removal 2026-04-20). Yahoo returns no data for the symbol.",
+      "universe_note": "Off-cycle: S&P notice (13 Apr 2026) removal from S&P/ASX 200 on acquisition by Daintree BidCo; acquired companies leave all S&P/ASX indices. Seen in FNArena Wayback snapshots 20251229..20260401."
+    },
+    {
+      "asx_code": "NSR",
+      "yahoo_symbol": "NSR.AX",
+      "in_current_index": false,
+      "change_type": "removed",
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")",
+      "assessment": "expected: Delisted after takeover by Brookfield/GIC (S&P removal 2026-04-22). Yahoo returns no data.",
+      "universe_note": "Off-cycle: S&P notice (15 Apr 2026) removal on acquisition by Brookfield/GIC consortium. Seen in FNArena Wayback snapshots 20251229..20260513."
+    },
+    {
+      "asx_code": "QOR",
+      "yahoo_symbol": "QOR.AX",
+      "in_current_index": false,
+      "change_type": "removed",
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")",
+      "assessment": "expected: Delisted ~2026-07-20 after scheme with Aura (AXQ). Yahoo returns no data.",
+      "universe_note": "Off-cycle: acquired by Aura Consolidated Group (AXQ) by scheme; suspended 2026-07-08, implemented 2026-07-17, delisted ~2026-07-20. S&P notice not found; exact index effective date unverified. Seen in FNArena Wayback snapshots 20251229..20260513."
+    },
+    {
+      "asx_code": "QUB",
+      "yahoo_symbol": "QUB.AX",
+      "in_current_index": false,
+      "change_type": "removed",
+      "error": "possibly delisted; no price data found  (period=5y)",
+      "assessment": "expected: Delisted after takeover by Rubik Australia (S&P removal 2026-07-09). Yahoo returns no data.",
+      "universe_note": "Off-cycle: S&P notice (3 Jul 2026) removal on acquisition by Rubik Australia (Macquarie-led). Seen in FNArena Wayback snapshots 20251229..20260809."
+    },
+    {
+      "asx_code": "RUL",
+      "yahoo_symbol": "RUL.AX",
+      "in_current_index": false,
+      "change_type": "removed",
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")",
+      "assessment": "expected: Delisted 2026-02-19 after takeover by Caterpillar. Yahoo returns no data.",
+      "universe_note": "Off-cycle: acquired by Caterpillar (Revolution HoldCo); suspended 2026-02-04, scheme implemented 2026-02-18, delisted 2026-02-19. Dropped from FNArena list between Wayback snapshots 2026-02-01 and 2026-03-01. S&P removal notice not found; exact index effective date unverified. Seen in FNArena Waybac"
+    }
+  ],
+  "symbols_short_history_lt250_rows": [
+    {
+      "asx_code": "MFG",
+      "rows": 1,
+      "first_date": "2026-10-30",
+      "last_date": "2026-10-30",
+      "likely_reason": "Code change MFG -> BJY (Magellan renamed Barrenjoey Group after 2026-10-22 AGM). Yahoo keeps only 1 bar (2026-10-30) under MFG.AX; pre-rename history is NOT available under either code."
+    },
+    {
+      "asx_code": "BJY",
+      "rows": 38,
+      "first_date": "2026-11-03",
+      "last_date": "2026-12-24",
+      "likely_reason": "Code change MFG -> BJY; Yahoo history under BJY.AX starts 2026-11-03 only. Magellan's earlier history is lost on Yahoo (see MFG)."
+    },
+    {
+      "asx_code": "OML",
+      "rows": 107,
+      "first_date": "2026-07-17",
+      "last_date": "2026-12-14",
+      "likely_reason": "Delisted (acquired by I Squared; removed from ASX Official List 2026-12-11). Listed for years, but Yahoo only returns bars from 2026-07-17 - truncated history for a delisted symbol. Last 17 bars (2026-11-20..12-14) are flat zero-volume suspension filler."
+    },
+    {
+      "asx_code": "AXQ",
+      "rows": 121,
+      "first_date": "2026-07-09",
+      "last_date": "2026-12-24",
+      "likely_reason": "Recent listing: Aura Consolidated Group listed on ASX July 2026 (acquirer of Qoria)."
+    },
+    {
+      "asx_code": "VAU",
+      "rows": 135,
+      "first_date": "2026-05-26",
+      "last_date": "2026-12-01",
+      "likely_reason": "Delisted (acquired by Genesis Minerals, ~2026-11-27). Listed for years (formerly Red 5), but Yahoo only returns bars from 2026-05-26 - truncated history for a delisted symbol. Last 10 bars (2026-11-18..12-01) are flat zero-volume suspension filler."
+    }
+  ],
+  "anomalies_by_code": {
+    "360": {
+      "zero_volume_days": 2
+    },
+    "4DX": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 6,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2023-04-05",
+          "prev_date": "2023-04-04",
+          "pct": 63.5,
+          "next_day_pct": 4.9,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2023-04-11",
+          "prev_date": "2023-04-06",
+          "pct": 48.1,
+          "next_day_pct": -6.9,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2023-11-13",
+          "prev_date": "2023-11-10",
+          "pct": 70.7,
+          "next_day_pct": -7.6,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2024-09-27",
+          "prev_date": "2024-09-26",
+          "pct": 41.6,
+          "next_day_pct": 7.1,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-09-03",
+          "prev_date": "2025-09-02",
+          "pct": 50.0,
+          "next_day_pct": 13.4,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-09-08",
+          "prev_date": "2025-09-05",
+          "pct": 49.5,
+          "next_day_pct": -27.5,
+          "spike_and_revert": true,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "A4N": {
+      "zero_volume_days": 2
+    },
+    "ABB": {
+      "zero_volume_days": 2
+    },
+    "ABG": {
+      "zero_volume_days": 2
+    },
+    "AD8": {
+      "zero_volume_days": 1
+    },
+    "AEL": {
+      "zero_volume_days": 4,
+      "stock_splits": {
+        "2025-11-11": 0.09090909090909091
+      }
+    },
+    "AIA": {
+      "zero_volume_days": 2
+    },
+    "ALK": {
+      "zero_volume_days": 1
+    },
+    "ALQ": {
+      "zero_volume_days": 2
+    },
+    "ALX": {
+      "zero_volume_days": 3
+    },
+    "AMC": {
+      "stock_splits": {
+        "2026-01-13": 0.2
+      }
+    },
+    "ANN": {
+      "zero_volume_days": 1
+    },
+    "ANZ": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 3
+    },
+    "AOV": {
+      "zero_volume_days": 2
+    },
+    "APA": {
+      "zero_volume_days": 2
+    },
+    "APE": {
+      "zero_volume_days": 3
+    },
+    "APZ": {
+      "zero_volume_days": 41
+    },
+    "ARF": {
+      "zero_volume_days": 1
+    },
+    "ARU": {
+      "zero_volume_days": 11,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2024-03-14",
+          "prev_date": "2024-03-13",
+          "pct": 76.3,
+          "next_day_pct": -9.6,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "ASB": {
+      "zero_volume_days": 5
+    },
+    "AUB": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2022-05-09"
+      ],
+      "zero_volume_days": 3
+    },
+    "AYA": {
+      "zero_volume_days": 92
+    },
+    "BAP": {
+      "zero_volume_days": 9,
+      "longest_zero_volume_run": {
+        "days": 6,
+        "start": "2026-02-19",
+        "end": "2026-02-26"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-08-27",
+          "prev_date": "2026-08-26",
+          "pct": 41.8,
+          "next_day_pct": 9.3,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "BC8": {
+      "zero_volume_days": 15
+    },
+    "BGL": {
+      "zero_volume_days": 15,
+      "longest_zero_volume_run": {
+        "days": 13,
+        "start": "2025-03-27",
+        "end": "2025-04-14"
+      }
+    },
+    "BMN": {
+      "zero_volume_days": 14,
+      "longest_zero_volume_run": {
+        "days": 6,
+        "start": "2022-07-21",
+        "end": "2022-07-28"
+      },
+      "stock_splits": {
+        "2022-07-20": 0.1
+      }
+    },
+    "BNZ": {
+      "zero_volume_days": 126,
+      "longest_zero_volume_run": {
+        "days": 6,
+        "start": "2024-08-30",
+        "end": "2024-09-06"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2024-04-15",
+          "prev_date": "2024-04-12",
+          "pct": 46.7,
+          "next_day_pct": 2.3,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2024-10-14",
+          "prev_date": "2024-10-11",
+          "pct": 47.1,
+          "next_day_pct": -6.0,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "BOE": {
+      "zero_volume_days": 4,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2025-07-28",
+          "prev_date": "2025-07-25",
+          "pct": -44.0,
+          "next_day_pct": -5.5,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "BOQ": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 1
+    },
+    "BOT": {
+      "zero_volume_days": 18,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2025-07-08",
+          "prev_date": "2025-07-07",
+          "pct": -53.2,
+          "next_day_pct": 17.2,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2026-02-17",
+          "prev_date": "2026-02-16",
+          "pct": -41.3,
+          "next_day_pct": -4.5,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "BRE": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 6
+    },
+    "BRG": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ]
+    },
+    "BRN": {
+      "zero_volume_days": 4
+    },
+    "BSL": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ]
+    },
+    "BVS": {
+      "zero_volume_days": 7,
+      "longest_zero_volume_run": {
+        "days": 7,
+        "start": "2023-02-24",
+        "end": "2023-03-06"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2022-11-03",
+          "prev_date": "2022-11-02",
+          "pct": -52.1,
+          "next_day_pct": -4.8,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2023-03-07",
+          "prev_date": "2023-03-06",
+          "pct": -43.1,
+          "next_day_pct": -7.7,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2023-08-25",
+          "prev_date": "2023-08-24",
+          "pct": 44.0,
+          "next_day_pct": -4.2,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "BWP": {
+      "zero_volume_days": 1
+    },
+    "BXB": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 1
+    },
+    "CAR": {
+      "zero_volume_days": 5
+    },
+    "CAT": {
+      "zero_volume_days": 1
+    },
+    "CBA": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ]
+    },
+    "CBO": {
+      "zero_volume_days": 3
+    },
+    "CCL": {
+      "zero_volume_days": 1
+    },
+    "CCP": {
+      "zero_volume_days": 1
+    },
+    "CDA": {
+      "zero_volume_days": 1
+    },
+    "CHN": {
+      "zero_volume_days": 5
+    },
+    "CMM": {
+      "zero_volume_days": 2
+    },
+    "CMW": {
+      "stock_splits": {
+        "2026-11-19": 0.2
+      }
+    },
+    "CNI": {
+      "zero_volume_days": 1
+    },
+    "COH": {
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-04-22",
+          "prev_date": "2026-04-21",
+          "pct": -40.7,
+          "next_day_pct": -4.6,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "CSC": {
+      "zero_volume_days": 1
+    },
+    "CTD": {
+      "zero_volume_days": 261,
+      "longest_zero_volume_run": {
+        "days": 261,
+        "start": "2025-08-25",
+        "end": "2026-09-02"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-09-03",
+          "prev_date": "2026-09-02",
+          "pct": -85.6,
+          "next_day_pct": -3.0,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "CU6": {
+      "zero_volume_days": 5
+    },
+    "CWY": {
+      "zero_volume_days": 1
+    },
+    "CXO": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 4
+    },
+    "CYL": {
+      "zero_volume_days": 29
+    },
+    "DDR": {
+      "zero_volume_days": 2
+    },
+    "DMP": {
+      "zero_volume_days": 1
+    },
+    "DPM": {
+      "zero_volume_days": 1
+    },
+    "DRO": {
+      "zero_volume_days": 5
+    },
+    "DTR": {
+      "zero_volume_days": 115,
+      "longest_zero_volume_run": {
+        "days": 12,
+        "start": "2026-07-27",
+        "end": "2026-08-11"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2023-02-02",
+          "prev_date": "2023-02-01",
+          "pct": 47.8,
+          "next_day_pct": 5.9,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-05-02",
+          "prev_date": "2025-05-01",
+          "pct": 200.0,
+          "next_day_pct": -18.5,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-05-06",
+          "prev_date": "2025-05-05",
+          "pct": 68.2,
+          "next_day_pct": 16.2,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-05-20",
+          "prev_date": "2025-05-19",
+          "pct": 40.5,
+          "next_day_pct": -15.4,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-05-27",
+          "prev_date": "2025-05-26",
+          "pct": 41.8,
+          "next_day_pct": 20.5,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-06-02",
+          "prev_date": "2025-05-30",
+          "pct": 49.5,
+          "next_day_pct": -20.7,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2026-09-28",
+          "prev_date": "2026-09-25",
+          "pct": 47.6,
+          "next_day_pct": 23.7,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "DVP": {
+      "zero_volume_days": 8
+    },
+    "DXS": {
+      "zero_volume_days": 2
+    },
+    "DYL": {
+      "zero_volume_days": 5
+    },
+    "EBO": {
+      "zero_volume_days": 4
+    },
+    "EIQ": {
+      "zero_volume_days": 45,
+      "longest_zero_volume_run": {
+        "days": 5,
+        "start": "2022-10-05",
+        "end": "2022-10-11"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-09-09",
+          "prev_date": "2026-09-08",
+          "pct": -50.0,
+          "next_day_pct": -10.9,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2026-11-19",
+          "prev_date": "2026-11-18",
+          "pct": -42.1,
+          "next_day_pct": 18.2,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "ELD": {
+      "zero_volume_days": 1
+    },
+    "ELS": {
+      "zero_volume_days": 117,
+      "longest_zero_volume_run": {
+        "days": 5,
+        "start": "2022-09-30",
+        "end": "2022-10-06"
+      }
+    },
+    "ELV": {
+      "zero_volume_days": 11,
+      "stock_splits": {
+        "2025-09-12": 0.006666666666666667
+      }
+    },
+    "EMR": {
+      "zero_volume_days": 15,
+      "longest_zero_volume_run": {
+        "days": 13,
+        "start": "2022-01-10",
+        "end": "2022-01-27"
+      }
+    },
+    "EOS": {
+      "zero_volume_days": 11,
+      "longest_zero_volume_run": {
+        "days": 5,
+        "start": "2022-09-01",
+        "end": "2022-09-07"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2025-08-05",
+          "prev_date": "2025-08-04",
+          "pct": 43.4,
+          "next_day_pct": 4.3,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "EQR": {
+      "zero_volume_days": 46,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2025-02-05",
+          "prev_date": "2025-02-04",
+          "pct": 44.8,
+          "next_day_pct": -21.4,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "EQT": {
+      "zero_volume_days": 6
+    },
+    "EVN": {
+      "zero_volume_days": 1
+    },
+    "FBU": {
+      "zero_volume_days": 4
+    },
+    "FFM": {
+      "zero_volume_days": 40,
+      "longest_zero_volume_run": {
+        "days": 15,
+        "start": "2023-08-14",
+        "end": "2023-09-01"
+      },
+      "stock_splits": {
+        "2023-11-29": 0.06666666666666667
+      }
+    },
+    "FLT": {
+      "zero_volume_days": 1
+    },
+    "GDG": {
+      "zero_volume_days": 103
+    },
+    "GEM": {
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-11-12",
+          "prev_date": "2026-11-11",
+          "pct": 90.0,
+          "next_day_pct": -5.3,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "GMD": {
+      "zero_volume_days": 16,
+      "longest_zero_volume_run": {
+        "days": 7,
+        "start": "2023-04-04",
+        "end": "2023-04-14"
+      },
+      "stock_splits": {
+        "2022-01-06": 0.1
+      }
+    },
+    "GMG": {
+      "zero_volume_days": 1
+    },
+    "GNG": {
+      "zero_volume_days": 2
+    },
+    "GNP": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 39
+    },
+    "GQG": {
+      "zero_volume_days": 1
+    },
+    "GTK": {
+      "zero_volume_days": 12
+    },
+    "GYG": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ]
+    },
+    "HLS": {
+      "zero_volume_days": 3
+    },
+    "HMC": {
+      "zero_volume_days": 3
+    },
+    "HUB": {
+      "zero_volume_days": 1
+    },
+    "IDX": {
+      "zero_volume_days": 2
+    },
+    "IEL": {
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2025-06-03",
+          "prev_date": "2025-06-02",
+          "pct": -48.1,
+          "next_day_pct": -2.6,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "IFT": {
+      "zero_volume_days": 2
+    },
+    "ILU": {
+      "zero_volume_days": 1
+    },
+    "IMD": {
+      "zero_volume_days": 3
+    },
+    "IMM": {
+      "zero_volume_days": 8,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-03-13",
+          "prev_date": "2026-03-12",
+          "pct": -88.6,
+          "next_day_pct": 35.6,
+          "spike_and_revert": true,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2026-04-15",
+          "prev_date": "2026-04-14",
+          "pct": 84.6,
+          "next_day_pct": 4.2,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "IMR": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 49
+    },
+    "INA": {
+      "zero_volume_days": 4
+    },
+    "IPH": {
+      "zero_volume_days": 3
+    },
+    "IPX": {
+      "zero_volume_days": 16,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2023-06-14",
+          "prev_date": "2023-06-13",
+          "pct": 69.5,
+          "next_day_pct": -32.9,
+          "spike_and_revert": true,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "JDO": {
+      "zero_volume_days": 1,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-06-25",
+          "prev_date": "2026-06-24",
+          "pct": -40.4,
+          "next_day_pct": -3.8,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "KAR": {
+      "zero_volume_days": 1
+    },
+    "KCN": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 1
+    },
+    "KLS": {
+      "zero_volume_days": 3
+    },
+    "L1G": {
+      "zero_volume_days": 1
+    },
+    "LIC": {
+      "zero_volume_days": 3
+    },
+    "LIN": {
+      "zero_volume_days": 33,
+      "longest_zero_volume_run": {
+        "days": 5,
+        "start": "2022-07-25",
+        "end": "2022-07-29"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2022-05-27",
+          "prev_date": "2022-05-26",
+          "pct": 41.0,
+          "next_day_pct": 49.1,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2022-05-30",
+          "prev_date": "2022-05-27",
+          "pct": 49.1,
+          "next_day_pct": 4.9,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2023-01-05",
+          "prev_date": "2023-01-04",
+          "pct": 48.4,
+          "next_day_pct": 6.5,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2024-07-01",
+          "prev_date": "2024-06-28",
+          "pct": 47.6,
+          "next_day_pct": -6.5,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "LLC": {
+      "zero_volume_days": 1
+    },
+    "LNW": {
+      "zero_volume_days": 7
+    },
+    "LOT": {
+      "zero_volume_days": 38,
+      "longest_zero_volume_run": {
+        "days": 27,
+        "start": "2026-06-18",
+        "end": "2026-07-24"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-07-27",
+          "prev_date": "2026-07-24",
+          "pct": -43.2,
+          "next_day_pct": 26.0,
+          "spike_and_revert": true,
+          "split_on_day": 0.0
+        }
+      ],
+      "stock_splits": {
+        "2026-01-20": 0.08695652173913043
+      }
+    },
+    "LTR": {
+      "zero_volume_days": 7,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2023-03-28",
+          "prev_date": "2023-03-27",
+          "pct": 68.5,
+          "next_day_pct": 0.8,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "LYC": {
+      "zero_volume_days": 1
+    },
+    "MAH": {
+      "zero_volume_days": 1
+    },
+    "MAQ": {
+      "zero_volume_days": 2
+    },
+    "MEK": {
+      "zero_volume_days": 17
+    },
+    "MGH": {
+      "zero_volume_days": 8,
+      "longest_zero_volume_run": {
+        "days": 5,
+        "start": "2026-11-23",
+        "end": "2026-11-27"
+      }
+    },
+    "MGR": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ]
+    },
+    "MI6": {
+      "zero_volume_days": 83,
+      "longest_zero_volume_run": {
+        "days": 69,
+        "start": "2025-01-02",
+        "end": "2025-04-09"
+      }
+    },
+    "MIN": {
+      "zero_volume_days": 1
+    },
+    "MP1": {
+      "zero_volume_days": 4,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2023-04-28",
+          "prev_date": "2023-04-27",
+          "pct": 41.5,
+          "next_day_pct": -1.4,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "MPL": {
+      "zero_volume_days": 6
+    },
+    "MSB": {
+      "zero_volume_days": 11,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2023-08-04",
+          "prev_date": "2023-08-03",
+          "pct": -56.9,
+          "next_day_pct": -12.8,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2024-03-26",
+          "prev_date": "2024-03-25",
+          "pct": 45.5,
+          "next_day_pct": 3.1,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2024-04-02",
+          "prev_date": "2024-03-28",
+          "pct": 71.2,
+          "next_day_pct": -6.8,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2024-12-19",
+          "prev_date": "2024-12-18",
+          "pct": 54.0,
+          "next_day_pct": -20.7,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "MTS": {
+      "zero_volume_days": 3
+    },
+    "MYX": {
+      "zero_volume_days": 6,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-11-17",
+          "prev_date": "2026-11-16",
+          "pct": 87.2,
+          "next_day_pct": 0.8,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ],
+      "stock_splits": {
+        "2023-01-18": 0.05
+      }
+    },
+    "NAB": {
+      "zero_volume_days": 1
+    },
+    "NCK": {
+      "zero_volume_days": 2
+    },
+    "NEU": {
+      "zero_volume_days": 8
+    },
+    "NGI": {
+      "zero_volume_days": 3
+    },
+    "NHF": {
+      "zero_volume_days": 2
+    },
+    "NIC": {
+      "zero_volume_days": 3
+    },
+    "NST": {
+      "zero_volume_days": 1
+    },
+    "NWH": {
+      "zero_volume_days": 10,
+      "longest_zero_volume_run": {
+        "days": 7,
+        "start": "2025-02-20",
+        "end": "2025-02-28"
+      }
+    },
+    "NWL": {
+      "zero_volume_days": 1
+    },
+    "NXG": {
+      "zero_volume_days": 65
+    },
+    "NXL": {
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2023-02-07",
+          "prev_date": "2023-02-06",
+          "pct": 43.6,
+          "next_day_pct": 13.1,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2026-11-18",
+          "prev_date": "2026-11-17",
+          "pct": 45.3,
+          "next_day_pct": -4.8,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "NXT": {
+      "zero_volume_days": 8,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-10-21",
+          "prev_date": "2026-10-20",
+          "pct": -41.7,
+          "next_day_pct": 7.5,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2026-11-05",
+          "prev_date": "2026-11-04",
+          "pct": 50.8,
+          "next_day_pct": 5.6,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "OBM": {
+      "zero_volume_days": 6
+    },
+    "OML": {
+      "zero_volume_days": 17,
+      "longest_zero_volume_run": {
+        "days": 17,
+        "start": "2026-11-20",
+        "end": "2026-12-14"
+      }
+    },
+    "ORA": {
+      "zero_volume_days": 7,
+      "longest_zero_volume_run": {
+        "days": 7,
+        "start": "2023-08-28",
+        "end": "2023-09-05"
+      }
+    },
+    "ORI": {
+      "zero_volume_days": 2
+    },
+    "PDI": {
+      "zero_volume_days": 10,
+      "stock_splits": {
+        "2026-08-26": 0.2
+      }
+    },
+    "PDN": {
+      "zero_volume_days": 12,
+      "longest_zero_volume_run": {
+        "days": 8,
+        "start": "2024-04-11",
+        "end": "2024-04-22"
+      },
+      "stock_splits": {
+        "2024-04-11": 0.1
+      }
+    },
+    "PFP": {
+      "zero_volume_days": 1
+    },
+    "PME": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ]
+    },
+    "PMT": {
+      "zero_volume_days": 7
+    },
+    "PNI": {
+      "zero_volume_days": 1
+    },
+    "PNR": {
+      "zero_volume_days": 12,
+      "stock_splits": {
+        "2025-04-04": 0.058823529411764705
+      }
+    },
+    "PNV": {
+      "zero_volume_days": 3
+    },
+    "PYC": {
+      "zero_volume_days": 29,
+      "longest_zero_volume_run": {
+        "days": 8,
+        "start": "2024-11-15",
+        "end": "2024-11-26"
+      },
+      "stock_splits": {
+        "2024-11-15": 0.1
+      }
+    },
+    "QAN": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ]
+    },
+    "QBE": {
+      "zero_volume_days": 1
+    },
+    "QRI": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2026-12-21"
+      ],
+      "zero_volume_days": 3
+    },
+    "REA": {
+      "zero_volume_days": 1
+    },
+    "REH": {
+      "zero_volume_days": 1
+    },
+    "RIC": {
+      "zero_volume_days": 1
+    },
+    "RIO": {
+      "zero_volume_days": 1
+    },
+    "RMD": {
+      "zero_volume_days": 1
+    },
+    "RMS": {
+      "zero_volume_days": 1
+    },
+    "RPL": {
+      "zero_volume_days": 2
+    },
+    "RRL": {
+      "zero_volume_days": 2
+    },
+    "RSG": {
+      "zero_volume_days": 3
+    },
+    "RWC": {
+      "zero_volume_days": 10,
+      "longest_zero_volume_run": {
+        "days": 10,
+        "start": "2026-12-08",
+        "end": "2026-12-21"
+      }
+    },
+    "S32": {
+      "zero_volume_days": 1
+    },
+    "SBM": {
+      "zero_volume_days": 14,
+      "longest_zero_volume_run": {
+        "days": 7,
+        "start": "2023-04-04",
+        "end": "2023-04-14"
+      }
+    },
+    "SDF": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 6
+    },
+    "SFR": {
+      "zero_volume_days": 1
+    },
+    "SGH": {
+      "zero_volume_days": 1
+    },
+    "SGLLV": {
+      "zero_volume_days": 8
+    },
+    "SHV": {
+      "zero_volume_days": 1
+    },
+    "SIG": {
+      "zero_volume_days": 5,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2023-12-13",
+          "prev_date": "2023-12-12",
+          "pct": 40.1,
+          "next_day_pct": 0.5,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "SKS": {
+      "zero_volume_days": 267,
+      "longest_zero_volume_run": {
+        "days": 9,
+        "start": "2023-03-08",
+        "end": "2023-03-20"
+      }
+    },
+    "SLX": {
+      "zero_volume_days": 3
+    },
+    "SMI": {
+      "ohlc_inconsistent_rows": 1,
+      "ohlc_inconsistent_sample": [
+        "2024-11-15"
+      ],
+      "zero_volume_days": 26,
+      "longest_zero_volume_run": {
+        "days": 6,
+        "start": "2024-10-29",
+        "end": "2024-11-05"
+      },
+      "stock_splits": {
+        "2024-10-28": 3.0
+      }
+    },
+    "SMR": {
+      "zero_volume_days": 2,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2022-03-07",
+          "prev_date": "2022-03-04",
+          "pct": 69.0,
+          "next_day_pct": -10.6,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "SNL": {
+      "zero_volume_days": 39
+    },
+    "SOL": {
+      "zero_volume_days": 1
+    },
+    "SRG": {
+      "zero_volume_days": 3
+    },
+    "SRL": {
+      "zero_volume_days": 12,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2025-04-11",
+          "prev_date": "2025-04-10",
+          "pct": 41.0,
+          "next_day_pct": 15.1,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-04-15",
+          "prev_date": "2025-04-14",
+          "pct": 43.4,
+          "next_day_pct": 0.0,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-06-24",
+          "prev_date": "2025-06-23",
+          "pct": 40.0,
+          "next_day_pct": -2.2,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2025-07-01",
+          "prev_date": "2025-06-30",
+          "pct": 46.0,
+          "next_day_pct": -5.1,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "SSM": {
+      "zero_volume_days": 1
+    },
+    "STX": {
+      "zero_volume_days": 12
+    },
+    "SUN": {
+      "zero_volume_days": 1,
+      "stock_splits": {
+        "2025-02-17": 0.8511
+      }
+    },
+    "SX2": {
+      "zero_volume_days": 6
+    },
+    "SXE": {
+      "zero_volume_days": 4
+    },
+    "TAH": {
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2022-05-24",
+          "prev_date": "2022-05-23",
+          "pct": 44.5,
+          "next_day_pct": -3.3,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "TCG": {
+      "zero_volume_days": 69
+    },
+    "TCL": {
+      "zero_volume_days": 1
+    },
+    "TEA": {
+      "zero_volume_days": 2
+    },
+    "TLX": {
+      "zero_volume_days": 3
+    },
+    "TNE": {
+      "zero_volume_days": 3
+    },
+    "TPG": {
+      "zero_volume_days": 2
+    },
+    "TUA": {
+      "zero_volume_days": 1,
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2026-05-18",
+          "prev_date": "2026-05-15",
+          "pct": -62.8,
+          "next_day_pct": 17.6,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "TWE": {
+      "zero_volume_days": 5
+    },
+    "UNI": {
+      "zero_volume_days": 3
+    },
+    "VAU": {
+      "zero_volume_days": 10,
+      "longest_zero_volume_run": {
+        "days": 10,
+        "start": "2026-11-18",
+        "end": "2026-12-01"
+      }
+    },
+    "VEA": {
+      "zero_volume_days": 3
+    },
+    "VNT": {
+      "zero_volume_days": 1
+    },
+    "VSL": {
+      "zero_volume_days": 2
+    },
+    "VUL": {
+      "zero_volume_days": 5
+    },
+    "WA1": {
+      "zero_volume_days": 93,
+      "longest_zero_volume_run": {
+        "days": 9,
+        "start": "2022-07-25",
+        "end": "2022-08-04"
+      },
+      "extreme_moves_gt40pct": [
+        {
+          "date": "2022-10-26",
+          "prev_date": "2022-10-25",
+          "pct": 418.5,
+          "next_day_pct": 16.4,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2022-10-31",
+          "prev_date": "2022-10-28",
+          "pct": 47.6,
+          "next_day_pct": 60.5,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        },
+        {
+          "date": "2022-11-01",
+          "prev_date": "2022-10-31",
+          "pct": 60.5,
+          "next_day_pct": 0.0,
+          "spike_and_revert": false,
+          "split_on_day": 0.0
+        }
+      ]
+    },
+    "WAF": {
+      "zero_volume_days": 67,
+      "longest_zero_volume_run": {
+        "days": 64,
+        "start": "2025-08-28",
+        "end": "2025-11-25"
+      }
+    },
+    "WBT": {
+      "zero_volume_days": 7
+    },
+    "WEB": {
+      "zero_volume_days": 3
+    },
+    "WGX": {
+      "zero_volume_days": 2
+    },
+    "WHC": {
+      "zero_volume_days": 1
+    },
+    "WOR": {
+      "zero_volume_days": 2
+    },
+    "WTC": {
+      "zero_volume_days": 2
+    },
+    "XRO": {
+      "zero_volume_days": 1
+    },
+    "XYZ": {
+      "zero_volume_days": 1
+    },
+    "YAL": {
+      "zero_volume_days": 2
+    },
+    "ZIP": {
+      "zero_volume_days": 6,
+      "stock_splits": {
+        "2026-11-23": 0.2
+      }
+    }
+  },
+  "per_symbol": {
+    "360.AX": {
+      "asx_code": "360",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/360.csv"
+    },
+    "4DX.AX": {
+      "asx_code": "4DX",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/4DX.csv"
+    },
+    "A2M.AX": {
+      "asx_code": "A2M",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/A2M.csv"
+    },
+    "A4N.AX": {
+      "asx_code": "A4N",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/A4N.csv"
+    },
+    "AAI.AX": {
+      "asx_code": "AAI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 617,
+      "first_date": "2024-07-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AAI.csv"
+    },
+    "ABB.AX": {
+      "asx_code": "ABB",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ABB.csv"
+    },
+    "ABG.AX": {
+      "asx_code": "ABG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ABG.csv"
+    },
+    "ACL.AX": {
+      "asx_code": "ACL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ACL.csv"
+    },
+    "AD8.AX": {
+      "asx_code": "AD8",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AD8.csv"
+    },
+    "ADH.AX": {
+      "asx_code": "ADH",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ADH.csv"
+    },
+    "AEF.AX": {
+      "asx_code": "AEF",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AEF.csv"
+    },
+    "AEL.AX": {
+      "asx_code": "AEL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AEL.csv"
+    },
+    "AFG.AX": {
+      "asx_code": "AFG",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AFG.csv"
+    },
+    "AGL.AX": {
+      "asx_code": "AGL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AGL.csv"
+    },
+    "AIA.AX": {
+      "asx_code": "AIA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AIA.csv"
+    },
+    "ALD.AX": {
+      "asx_code": "ALD",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ALD.csv"
+    },
+    "ALK.AX": {
+      "asx_code": "ALK",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ALK.csv"
+    },
+    "ALL.AX": {
+      "asx_code": "ALL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ALL.csv"
+    },
+    "ALQ.AX": {
+      "asx_code": "ALQ",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ALQ.csv"
+    },
+    "ALX.AX": {
+      "asx_code": "ALX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ALX.csv"
+    },
+    "AMC.AX": {
+      "asx_code": "AMC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AMC.csv"
+    },
+    "AMP.AX": {
+      "asx_code": "AMP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AMP.csv"
+    },
+    "ANN.AX": {
+      "asx_code": "ANN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ANN.csv"
+    },
+    "ANZ.AX": {
+      "asx_code": "ANZ",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ANZ.csv"
+    },
+    "AOV.AX": {
+      "asx_code": "AOV",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AOV.csv"
+    },
+    "APA.AX": {
+      "asx_code": "APA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/APA.csv"
+    },
+    "APE.AX": {
+      "asx_code": "APE",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/APE.csv"
+    },
+    "APZ.AX": {
+      "asx_code": "APZ",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/APZ.csv"
+    },
+    "ARB.AX": {
+      "asx_code": "ARB",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ARB.csv"
+    },
+    "ARF.AX": {
+      "asx_code": "ARF",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ARF.csv"
+    },
+    "ARU.AX": {
+      "asx_code": "ARU",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ARU.csv"
+    },
+    "ASB.AX": {
+      "asx_code": "ASB",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ASB.csv"
+    },
+    "ASK.AX": {
+      "asx_code": "ASK",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 0,
+      "first_date": null,
+      "last_date": null,
+      "attempts": 3,
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")"
+    },
+    "ASX.AX": {
+      "asx_code": "ASX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ASX.csv"
+    },
+    "AUB.AX": {
+      "asx_code": "AUB",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AUB.csv"
+    },
+    "AX1.AX": {
+      "asx_code": "AX1",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AX1.csv"
+    },
+    "AXQ.AX": {
+      "asx_code": "AXQ",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 121,
+      "first_date": "2026-07-09",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AXQ.csv"
+    },
+    "AYA.AX": {
+      "asx_code": "AYA",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AYA.csv"
+    },
+    "AZJ.AX": {
+      "asx_code": "AZJ",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/AZJ.csv"
+    },
+    "BAP.AX": {
+      "asx_code": "BAP",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BAP.csv"
+    },
+    "BC8.AX": {
+      "asx_code": "BC8",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BC8.csv"
+    },
+    "BEN.AX": {
+      "asx_code": "BEN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BEN.csv"
+    },
+    "BGA.AX": {
+      "asx_code": "BGA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BGA.csv"
+    },
+    "BGL.AX": {
+      "asx_code": "BGL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BGL.csv"
+    },
+    "BHP.AX": {
+      "asx_code": "BHP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BHP.csv"
+    },
+    "BJY.AX": {
+      "asx_code": "BJY",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 38,
+      "first_date": "2026-11-03",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BJY.csv"
+    },
+    "BMN.AX": {
+      "asx_code": "BMN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BMN.csv"
+    },
+    "BNZ.AX": {
+      "asx_code": "BNZ",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BNZ.csv"
+    },
+    "BOE.AX": {
+      "asx_code": "BOE",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BOE.csv"
+    },
+    "BOQ.AX": {
+      "asx_code": "BOQ",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BOQ.csv"
+    },
+    "BOT.AX": {
+      "asx_code": "BOT",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BOT.csv"
+    },
+    "BPT.AX": {
+      "asx_code": "BPT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BPT.csv"
+    },
+    "BRE.AX": {
+      "asx_code": "BRE",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 763,
+      "first_date": "2023-12-21",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BRE.csv"
+    },
+    "BRG.AX": {
+      "asx_code": "BRG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BRG.csv"
+    },
+    "BRN.AX": {
+      "asx_code": "BRN",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BRN.csv"
+    },
+    "BSL.AX": {
+      "asx_code": "BSL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BSL.csv"
+    },
+    "BVS.AX": {
+      "asx_code": "BVS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BVS.csv"
+    },
+    "BWP.AX": {
+      "asx_code": "BWP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BWP.csv"
+    },
+    "BXB.AX": {
+      "asx_code": "BXB",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/BXB.csv"
+    },
+    "CAR.AX": {
+      "asx_code": "CAR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CAR.csv"
+    },
+    "CAT.AX": {
+      "asx_code": "CAT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CAT.csv"
+    },
+    "CBA.AX": {
+      "asx_code": "CBA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CBA.csv"
+    },
+    "CBO.AX": {
+      "asx_code": "CBO",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CBO.csv"
+    },
+    "CCL.AX": {
+      "asx_code": "CCL",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 529,
+      "first_date": "2024-11-25",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CCL.csv"
+    },
+    "CCP.AX": {
+      "asx_code": "CCP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CCP.csv"
+    },
+    "CDA.AX": {
+      "asx_code": "CDA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CDA.csv"
+    },
+    "CGF.AX": {
+      "asx_code": "CGF",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CGF.csv"
+    },
+    "CHC.AX": {
+      "asx_code": "CHC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CHC.csv"
+    },
+    "CHN.AX": {
+      "asx_code": "CHN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CHN.csv"
+    },
+    "CIA.AX": {
+      "asx_code": "CIA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CIA.csv"
+    },
+    "CIP.AX": {
+      "asx_code": "CIP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CIP.csv"
+    },
+    "CKF.AX": {
+      "asx_code": "CKF",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CKF.csv"
+    },
+    "CLW.AX": {
+      "asx_code": "CLW",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CLW.csv"
+    },
+    "CMM.AX": {
+      "asx_code": "CMM",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CMM.csv"
+    },
+    "CMW.AX": {
+      "asx_code": "CMW",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CMW.csv"
+    },
+    "CNI.AX": {
+      "asx_code": "CNI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CNI.csv"
+    },
+    "CNU.AX": {
+      "asx_code": "CNU",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CNU.csv"
+    },
+    "COF.AX": {
+      "asx_code": "COF",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/COF.csv"
+    },
+    "COH.AX": {
+      "asx_code": "COH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/COH.csv"
+    },
+    "COL.AX": {
+      "asx_code": "COL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/COL.csv"
+    },
+    "CPU.AX": {
+      "asx_code": "CPU",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CPU.csv"
+    },
+    "CQE.AX": {
+      "asx_code": "CQE",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CQE.csv"
+    },
+    "CQR.AX": {
+      "asx_code": "CQR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CQR.csv"
+    },
+    "CSC.AX": {
+      "asx_code": "CSC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 692,
+      "first_date": "2024-04-08",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CSC.csv"
+    },
+    "CSL.AX": {
+      "asx_code": "CSL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CSL.csv"
+    },
+    "CTD.AX": {
+      "asx_code": "CTD",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CTD.csv"
+    },
+    "CU6.AX": {
+      "asx_code": "CU6",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CU6.csv"
+    },
+    "CUV.AX": {
+      "asx_code": "CUV",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CUV.csv"
+    },
+    "CWY.AX": {
+      "asx_code": "CWY",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CWY.csv"
+    },
+    "CXO.AX": {
+      "asx_code": "CXO",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CXO.csv"
+    },
+    "CYL.AX": {
+      "asx_code": "CYL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/CYL.csv"
+    },
+    "DBI.AX": {
+      "asx_code": "DBI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DBI.csv"
+    },
+    "DDR.AX": {
+      "asx_code": "DDR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DDR.csv"
+    },
+    "DGT.AX": {
+      "asx_code": "DGT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 515,
+      "first_date": "2024-12-13",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DGT.csv"
+    },
+    "DMP.AX": {
+      "asx_code": "DMP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DMP.csv"
+    },
+    "DNL.AX": {
+      "asx_code": "DNL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DNL.csv"
+    },
+    "DOW.AX": {
+      "asx_code": "DOW",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DOW.csv"
+    },
+    "DPM.AX": {
+      "asx_code": "DPM",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 324,
+      "first_date": "2025-09-18",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DPM.csv"
+    },
+    "DRO.AX": {
+      "asx_code": "DRO",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DRO.csv"
+    },
+    "DRR.AX": {
+      "asx_code": "DRR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DRR.csv"
+    },
+    "DTL.AX": {
+      "asx_code": "DTL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DTL.csv"
+    },
+    "DTR.AX": {
+      "asx_code": "DTR",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DTR.csv"
+    },
+    "DVP.AX": {
+      "asx_code": "DVP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DVP.csv"
+    },
+    "DXI.AX": {
+      "asx_code": "DXI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DXI.csv"
+    },
+    "DXS.AX": {
+      "asx_code": "DXS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DXS.csv"
+    },
+    "DYL.AX": {
+      "asx_code": "DYL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/DYL.csv"
+    },
+    "EBO.AX": {
+      "asx_code": "EBO",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/EBO.csv"
+    },
+    "EDV.AX": {
+      "asx_code": "EDV",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/EDV.csv"
+    },
+    "EIQ.AX": {
+      "asx_code": "EIQ",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/EIQ.csv"
+    },
+    "ELD.AX": {
+      "asx_code": "ELD",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ELD.csv"
+    },
+    "ELS.AX": {
+      "asx_code": "ELS",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ELS.csv"
+    },
+    "ELV.AX": {
+      "asx_code": "ELV",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ELV.csv"
+    },
+    "EMR.AX": {
+      "asx_code": "EMR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/EMR.csv"
+    },
+    "EOS.AX": {
+      "asx_code": "EOS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/EOS.csv"
+    },
+    "EQR.AX": {
+      "asx_code": "EQR",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/EQR.csv"
+    },
+    "EQT.AX": {
+      "asx_code": "EQT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/EQT.csv"
+    },
+    "EVN.AX": {
+      "asx_code": "EVN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/EVN.csv"
+    },
+    "EVT.AX": {
+      "asx_code": "EVT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/EVT.csv"
+    },
+    "FBU.AX": {
+      "asx_code": "FBU",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/FBU.csv"
+    },
+    "FFM.AX": {
+      "asx_code": "FFM",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/FFM.csv"
+    },
+    "FLT.AX": {
+      "asx_code": "FLT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/FLT.csv"
+    },
+    "FMG.AX": {
+      "asx_code": "FMG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/FMG.csv"
+    },
+    "FPH.AX": {
+      "asx_code": "FPH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/FPH.csv"
+    },
+    "FPR.AX": {
+      "asx_code": "FPR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/FPR.csv"
+    },
+    "GDG.AX": {
+      "asx_code": "GDG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GDG.csv"
+    },
+    "GEM.AX": {
+      "asx_code": "GEM",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GEM.csv"
+    },
+    "GGP.AX": {
+      "asx_code": "GGP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 386,
+      "first_date": "2025-06-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GGP.csv"
+    },
+    "GLF.AX": {
+      "asx_code": "GLF",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 379,
+      "first_date": "2025-07-03",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GLF.csv"
+    },
+    "GMD.AX": {
+      "asx_code": "GMD",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GMD.csv"
+    },
+    "GMG.AX": {
+      "asx_code": "GMG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GMG.csv"
+    },
+    "GNC.AX": {
+      "asx_code": "GNC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GNC.csv"
+    },
+    "GNG.AX": {
+      "asx_code": "GNG",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GNG.csv"
+    },
+    "GNP.AX": {
+      "asx_code": "GNP",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GNP.csv"
+    },
+    "GOZ.AX": {
+      "asx_code": "GOZ",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GOZ.csv"
+    },
+    "GPT.AX": {
+      "asx_code": "GPT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GPT.csv"
+    },
+    "GQG.AX": {
+      "asx_code": "GQG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GQG.csv"
+    },
+    "GTK.AX": {
+      "asx_code": "GTK",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GTK.csv"
+    },
+    "GWA.AX": {
+      "asx_code": "GWA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GWA.csv"
+    },
+    "GYG.AX": {
+      "asx_code": "GYG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 641,
+      "first_date": "2024-06-20",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/GYG.csv"
+    },
+    "HDN.AX": {
+      "asx_code": "HDN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/HDN.csv"
+    },
+    "HLI.AX": {
+      "asx_code": "HLI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/HLI.csv"
+    },
+    "HLS.AX": {
+      "asx_code": "HLS",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/HLS.csv"
+    },
+    "HMC.AX": {
+      "asx_code": "HMC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1263,
+      "first_date": "2021-12-30",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/HMC.csv"
+    },
+    "HSN.AX": {
+      "asx_code": "HSN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/HSN.csv"
+    },
+    "HUB.AX": {
+      "asx_code": "HUB",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/HUB.csv"
+    },
+    "HVN.AX": {
+      "asx_code": "HVN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/HVN.csv"
+    },
+    "IAG.AX": {
+      "asx_code": "IAG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IAG.csv"
+    },
+    "IDX.AX": {
+      "asx_code": "IDX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IDX.csv"
+    },
+    "IEL.AX": {
+      "asx_code": "IEL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IEL.csv"
+    },
+    "IFL.AX": {
+      "asx_code": "IFL",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 0,
+      "first_date": null,
+      "last_date": null,
+      "attempts": 3,
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")"
+    },
+    "IFT.AX": {
+      "asx_code": "IFT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IFT.csv"
+    },
+    "IGO.AX": {
+      "asx_code": "IGO",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IGO.csv"
+    },
+    "ILU.AX": {
+      "asx_code": "ILU",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ILU.csv"
+    },
+    "IMD.AX": {
+      "asx_code": "IMD",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IMD.csv"
+    },
+    "IMM.AX": {
+      "asx_code": "IMM",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IMM.csv"
+    },
+    "IMR.AX": {
+      "asx_code": "IMR",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IMR.csv"
+    },
+    "INA.AX": {
+      "asx_code": "INA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/INA.csv"
+    },
+    "ING.AX": {
+      "asx_code": "ING",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ING.csv"
+    },
+    "IPH.AX": {
+      "asx_code": "IPH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IPH.csv"
+    },
+    "IPX.AX": {
+      "asx_code": "IPX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IPX.csv"
+    },
+    "IRE.AX": {
+      "asx_code": "IRE",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/IRE.csv"
+    },
+    "JBH.AX": {
+      "asx_code": "JBH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/JBH.csv"
+    },
+    "JDO.AX": {
+      "asx_code": "JDO",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/JDO.csv"
+    },
+    "JHX.AX": {
+      "asx_code": "JHX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/JHX.csv"
+    },
+    "JIN.AX": {
+      "asx_code": "JIN",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/JIN.csv"
+    },
+    "KAR.AX": {
+      "asx_code": "KAR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/KAR.csv"
+    },
+    "KCN.AX": {
+      "asx_code": "KCN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/KCN.csv"
+    },
+    "KLS.AX": {
+      "asx_code": "KLS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/KLS.csv"
+    },
+    "L1G.AX": {
+      "asx_code": "L1G",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 313,
+      "first_date": "2025-10-03",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/L1G.csv"
+    },
+    "LIC.AX": {
+      "asx_code": "LIC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/LIC.csv"
+    },
+    "LIN.AX": {
+      "asx_code": "LIN",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/LIN.csv"
+    },
+    "LLC.AX": {
+      "asx_code": "LLC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/LLC.csv"
+    },
+    "LNW.AX": {
+      "asx_code": "LNW",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 911,
+      "first_date": "2023-05-26",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/LNW.csv"
+    },
+    "LOT.AX": {
+      "asx_code": "LOT",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/LOT.csv"
+    },
+    "LOV.AX": {
+      "asx_code": "LOV",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/LOV.csv"
+    },
+    "LTR.AX": {
+      "asx_code": "LTR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/LTR.csv"
+    },
+    "LYC.AX": {
+      "asx_code": "LYC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/LYC.csv"
+    },
+    "MAF.AX": {
+      "asx_code": "MAF",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MAF.csv"
+    },
+    "MAH.AX": {
+      "asx_code": "MAH",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MAH.csv"
+    },
+    "MAQ.AX": {
+      "asx_code": "MAQ",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MAQ.csv"
+    },
+    "MEK.AX": {
+      "asx_code": "MEK",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MEK.csv"
+    },
+    "MFG.AX": {
+      "asx_code": "MFG",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1,
+      "first_date": "2026-10-30",
+      "last_date": "2026-10-30",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MFG.csv"
+    },
+    "MGH.AX": {
+      "asx_code": "MGH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MGH.csv"
+    },
+    "MGR.AX": {
+      "asx_code": "MGR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MGR.csv"
+    },
+    "MI6.AX": {
+      "asx_code": "MI6",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MI6.csv"
+    },
+    "MIN.AX": {
+      "asx_code": "MIN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MIN.csv"
+    },
+    "MLX.AX": {
+      "asx_code": "MLX",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MLX.csv"
+    },
+    "MMS.AX": {
+      "asx_code": "MMS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MMS.csv"
+    },
+    "MND.AX": {
+      "asx_code": "MND",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MND.csv"
+    },
+    "MP1.AX": {
+      "asx_code": "MP1",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MP1.csv"
+    },
+    "MPL.AX": {
+      "asx_code": "MPL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MPL.csv"
+    },
+    "MQG.AX": {
+      "asx_code": "MQG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MQG.csv"
+    },
+    "MSB.AX": {
+      "asx_code": "MSB",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MSB.csv"
+    },
+    "MTS.AX": {
+      "asx_code": "MTS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MTS.csv"
+    },
+    "MYR.AX": {
+      "asx_code": "MYR",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MYR.csv"
+    },
+    "MYS.AX": {
+      "asx_code": "MYS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MYS.csv"
+    },
+    "MYX.AX": {
+      "asx_code": "MYX",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/MYX.csv"
+    },
+    "NAB.AX": {
+      "asx_code": "NAB",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NAB.csv"
+    },
+    "NAN.AX": {
+      "asx_code": "NAN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NAN.csv"
+    },
+    "NCK.AX": {
+      "asx_code": "NCK",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NCK.csv"
+    },
+    "NEC.AX": {
+      "asx_code": "NEC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NEC.csv"
+    },
+    "NEM.AX": {
+      "asx_code": "NEM",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 802,
+      "first_date": "2023-10-27",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NEM.csv"
+    },
+    "NEU.AX": {
+      "asx_code": "NEU",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NEU.csv"
+    },
+    "NGI.AX": {
+      "asx_code": "NGI",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NGI.csv"
+    },
+    "NHC.AX": {
+      "asx_code": "NHC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NHC.csv"
+    },
+    "NHF.AX": {
+      "asx_code": "NHF",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NHF.csv"
+    },
+    "NIC.AX": {
+      "asx_code": "NIC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NIC.csv"
+    },
+    "NSR.AX": {
+      "asx_code": "NSR",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 0,
+      "first_date": null,
+      "last_date": null,
+      "attempts": 3,
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")"
+    },
+    "NST.AX": {
+      "asx_code": "NST",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NST.csv"
+    },
+    "NUF.AX": {
+      "asx_code": "NUF",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NUF.csv"
+    },
+    "NWH.AX": {
+      "asx_code": "NWH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NWH.csv"
+    },
+    "NWL.AX": {
+      "asx_code": "NWL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NWL.csv"
+    },
+    "NWS.AX": {
+      "asx_code": "NWS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NWS.csv"
+    },
+    "NXG.AX": {
+      "asx_code": "NXG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NXG.csv"
+    },
+    "NXL.AX": {
+      "asx_code": "NXL",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NXL.csv"
+    },
+    "NXT.AX": {
+      "asx_code": "NXT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/NXT.csv"
+    },
+    "OBM.AX": {
+      "asx_code": "OBM",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/OBM.csv"
+    },
+    "OCL.AX": {
+      "asx_code": "OCL",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/OCL.csv"
+    },
+    "OML.AX": {
+      "asx_code": "OML",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 107,
+      "first_date": "2026-07-17",
+      "last_date": "2026-12-14",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/OML.csv"
+    },
+    "ORA.AX": {
+      "asx_code": "ORA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ORA.csv"
+    },
+    "ORG.AX": {
+      "asx_code": "ORG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ORG.csv"
+    },
+    "ORI.AX": {
+      "asx_code": "ORI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ORI.csv"
+    },
+    "PDI.AX": {
+      "asx_code": "PDI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PDI.csv"
+    },
+    "PDN.AX": {
+      "asx_code": "PDN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PDN.csv"
+    },
+    "PFP.AX": {
+      "asx_code": "PFP",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PFP.csv"
+    },
+    "PLS.AX": {
+      "asx_code": "PLS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PLS.csv"
+    },
+    "PME.AX": {
+      "asx_code": "PME",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PME.csv"
+    },
+    "PMT.AX": {
+      "asx_code": "PMT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1026,
+      "first_date": "2022-12-07",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PMT.csv"
+    },
+    "PMV.AX": {
+      "asx_code": "PMV",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PMV.csv"
+    },
+    "PNI.AX": {
+      "asx_code": "PNI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PNI.csv"
+    },
+    "PNR.AX": {
+      "asx_code": "PNR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PNR.csv"
+    },
+    "PNV.AX": {
+      "asx_code": "PNV",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PNV.csv"
+    },
+    "PPT.AX": {
+      "asx_code": "PPT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PPT.csv"
+    },
+    "PRN.AX": {
+      "asx_code": "PRN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PRN.csv"
+    },
+    "PRU.AX": {
+      "asx_code": "PRU",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PRU.csv"
+    },
+    "PWH.AX": {
+      "asx_code": "PWH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PWH.csv"
+    },
+    "PXA.AX": {
+      "asx_code": "PXA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PXA.csv"
+    },
+    "PYC.AX": {
+      "asx_code": "PYC",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/PYC.csv"
+    },
+    "QAN.AX": {
+      "asx_code": "QAN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/QAN.csv"
+    },
+    "QBE.AX": {
+      "asx_code": "QBE",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/QBE.csv"
+    },
+    "QOR.AX": {
+      "asx_code": "QOR",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 0,
+      "first_date": null,
+      "last_date": null,
+      "attempts": 3,
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")"
+    },
+    "QRI.AX": {
+      "asx_code": "QRI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/QRI.csv"
+    },
+    "QUB.AX": {
+      "asx_code": "QUB",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 0,
+      "first_date": null,
+      "last_date": null,
+      "attempts": 3,
+      "error": "possibly delisted; no price data found  (period=5y)"
+    },
+    "RDX.AX": {
+      "asx_code": "RDX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 886,
+      "first_date": "2023-07-03",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RDX.csv"
+    },
+    "REA.AX": {
+      "asx_code": "REA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/REA.csv"
+    },
+    "REG.AX": {
+      "asx_code": "REG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/REG.csv"
+    },
+    "REH.AX": {
+      "asx_code": "REH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/REH.csv"
+    },
+    "RFF.AX": {
+      "asx_code": "RFF",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RFF.csv"
+    },
+    "RGN.AX": {
+      "asx_code": "RGN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RGN.csv"
+    },
+    "RHC.AX": {
+      "asx_code": "RHC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RHC.csv"
+    },
+    "RIC.AX": {
+      "asx_code": "RIC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RIC.csv"
+    },
+    "RIO.AX": {
+      "asx_code": "RIO",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RIO.csv"
+    },
+    "RMD.AX": {
+      "asx_code": "RMD",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RMD.csv"
+    },
+    "RMS.AX": {
+      "asx_code": "RMS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RMS.csv"
+    },
+    "RPL.AX": {
+      "asx_code": "RPL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RPL.csv"
+    },
+    "RRL.AX": {
+      "asx_code": "RRL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RRL.csv"
+    },
+    "RSG.AX": {
+      "asx_code": "RSG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RSG.csv"
+    },
+    "RUL.AX": {
+      "asx_code": "RUL",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 0,
+      "first_date": null,
+      "last_date": null,
+      "attempts": 3,
+      "error": "possibly delisted; no price data found  (period=5y) (Yahoo error = \"No data found, symbol may be delisted\")"
+    },
+    "RWC.AX": {
+      "asx_code": "RWC",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1262,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-21",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/RWC.csv"
+    },
+    "S32.AX": {
+      "asx_code": "S32",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/S32.csv"
+    },
+    "SBM.AX": {
+      "asx_code": "SBM",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SBM.csv"
+    },
+    "SCG.AX": {
+      "asx_code": "SCG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SCG.csv"
+    },
+    "SDF.AX": {
+      "asx_code": "SDF",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SDF.csv"
+    },
+    "SDR.AX": {
+      "asx_code": "SDR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SDR.csv"
+    },
+    "SEK.AX": {
+      "asx_code": "SEK",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SEK.csv"
+    },
+    "SFR.AX": {
+      "asx_code": "SFR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SFR.csv"
+    },
+    "SGH.AX": {
+      "asx_code": "SGH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SGH.csv"
+    },
+    "SGLLV.AX": {
+      "asx_code": "SGLLV",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SGLLV.csv"
+    },
+    "SGM.AX": {
+      "asx_code": "SGM",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SGM.csv"
+    },
+    "SGP.AX": {
+      "asx_code": "SGP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SGP.csv"
+    },
+    "SHL.AX": {
+      "asx_code": "SHL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SHL.csv"
+    },
+    "SHV.AX": {
+      "asx_code": "SHV",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SHV.csv"
+    },
+    "SIG.AX": {
+      "asx_code": "SIG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SIG.csv"
+    },
+    "SIQ.AX": {
+      "asx_code": "SIQ",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SIQ.csv"
+    },
+    "SKG.AX": {
+      "asx_code": "SKG",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 865,
+      "first_date": "2023-08-01",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SKG.csv"
+    },
+    "SKS.AX": {
+      "asx_code": "SKS",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SKS.csv"
+    },
+    "SLC.AX": {
+      "asx_code": "SLC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SLC.csv"
+    },
+    "SLX.AX": {
+      "asx_code": "SLX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SLX.csv"
+    },
+    "SMI.AX": {
+      "asx_code": "SMI",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SMI.csv"
+    },
+    "SMR.AX": {
+      "asx_code": "SMR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SMR.csv"
+    },
+    "SNL.AX": {
+      "asx_code": "SNL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SNL.csv"
+    },
+    "SOL.AX": {
+      "asx_code": "SOL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SOL.csv"
+    },
+    "SPK.AX": {
+      "asx_code": "SPK",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SPK.csv"
+    },
+    "SRG.AX": {
+      "asx_code": "SRG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SRG.csv"
+    },
+    "SRL.AX": {
+      "asx_code": "SRL",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SRL.csv"
+    },
+    "SSM.AX": {
+      "asx_code": "SSM",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SSM.csv"
+    },
+    "STO.AX": {
+      "asx_code": "STO",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/STO.csv"
+    },
+    "STX.AX": {
+      "asx_code": "STX",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/STX.csv"
+    },
+    "SUL.AX": {
+      "asx_code": "SUL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SUL.csv"
+    },
+    "SUN.AX": {
+      "asx_code": "SUN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SUN.csv"
+    },
+    "SX2.AX": {
+      "asx_code": "SX2",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 493,
+      "first_date": "2025-01-17",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SX2.csv"
+    },
+    "SXE.AX": {
+      "asx_code": "SXE",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/SXE.csv"
+    },
+    "TAH.AX": {
+      "asx_code": "TAH",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TAH.csv"
+    },
+    "TCG.AX": {
+      "asx_code": "TCG",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TCG.csv"
+    },
+    "TCL.AX": {
+      "asx_code": "TCL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TCL.csv"
+    },
+    "TEA.AX": {
+      "asx_code": "TEA",
+      "in_current_index": true,
+      "change_type": "added",
+      "rows": 678,
+      "first_date": "2024-04-29",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TEA.csv"
+    },
+    "TLC.AX": {
+      "asx_code": "TLC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1165,
+      "first_date": "2022-05-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TLC.csv"
+    },
+    "TLS.AX": {
+      "asx_code": "TLS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TLS.csv"
+    },
+    "TLX.AX": {
+      "asx_code": "TLX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TLX.csv"
+    },
+    "TNE.AX": {
+      "asx_code": "TNE",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TNE.csv"
+    },
+    "TPG.AX": {
+      "asx_code": "TPG",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TPG.csv"
+    },
+    "TPW.AX": {
+      "asx_code": "TPW",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TPW.csv"
+    },
+    "TUA.AX": {
+      "asx_code": "TUA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TUA.csv"
+    },
+    "TWE.AX": {
+      "asx_code": "TWE",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TWE.csv"
+    },
+    "TYR.AX": {
+      "asx_code": "TYR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/TYR.csv"
+    },
+    "UNI.AX": {
+      "asx_code": "UNI",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/UNI.csv"
+    },
+    "VAU.AX": {
+      "asx_code": "VAU",
+      "in_current_index": false,
+      "change_type": "removed",
+      "rows": 135,
+      "first_date": "2026-05-26",
+      "last_date": "2026-12-01",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/VAU.csv"
+    },
+    "VCX.AX": {
+      "asx_code": "VCX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/VCX.csv"
+    },
+    "VEA.AX": {
+      "asx_code": "VEA",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/VEA.csv"
+    },
+    "VGN.AX": {
+      "asx_code": "VGN",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 386,
+      "first_date": "2025-06-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/VGN.csv"
+    },
+    "VNT.AX": {
+      "asx_code": "VNT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/VNT.csv"
+    },
+    "VSL.AX": {
+      "asx_code": "VSL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/VSL.csv"
+    },
+    "VUL.AX": {
+      "asx_code": "VUL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/VUL.csv"
+    },
+    "WA1.AX": {
+      "asx_code": "WA1",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1237,
+      "first_date": "2022-02-08",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WA1.csv"
+    },
+    "WAF.AX": {
+      "asx_code": "WAF",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WAF.csv"
+    },
+    "WBC.AX": {
+      "asx_code": "WBC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WBC.csv"
+    },
+    "WBT.AX": {
+      "asx_code": "WBT",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WBT.csv"
+    },
+    "WDS.AX": {
+      "asx_code": "WDS",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WDS.csv"
+    },
+    "WEB.AX": {
+      "asx_code": "WEB",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WEB.csv"
+    },
+    "WES.AX": {
+      "asx_code": "WES",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WES.csv"
+    },
+    "WGX.AX": {
+      "asx_code": "WGX",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WGX.csv"
+    },
+    "WHC.AX": {
+      "asx_code": "WHC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WHC.csv"
+    },
+    "WOR.AX": {
+      "asx_code": "WOR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WOR.csv"
+    },
+    "WOW.AX": {
+      "asx_code": "WOW",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WOW.csv"
+    },
+    "WPR.AX": {
+      "asx_code": "WPR",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WPR.csv"
+    },
+    "WTC.AX": {
+      "asx_code": "WTC",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/WTC.csv"
+    },
+    "XRO.AX": {
+      "asx_code": "XRO",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/XRO.csv"
+    },
+    "XYZ.AX": {
+      "asx_code": "XYZ",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1249,
+      "first_date": "2022-01-20",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/XYZ.csv"
+    },
+    "YAL.AX": {
+      "asx_code": "YAL",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/YAL.csv"
+    },
+    "ZIP.AX": {
+      "asx_code": "ZIP",
+      "in_current_index": true,
+      "change_type": "current",
+      "rows": 1265,
+      "first_date": "2021-12-24",
+      "last_date": "2026-12-24",
+      "attempts": 1,
+      "download_mode": "batch",
+      "error": null,
+      "file": "yahoo_daily_5y/ZIP.csv"
+    }
+  },
+  "observations": {
+    "bad_bar_cluster_2024-11-15": "18 symbols (4DX, ANZ, BOQ, BRE, BRG, BSL, BXB, CBA, CXO, GNP, GYG, IMR, KCN, MGR, PME, QAN, SDF, SMI) have Close outside the High-Low range on 2024-11-15 (e.g. CBA Close 155.13 > High 154.945). Looks like a Yahoo feed issue for that date (closing price not reflected in High/Low). Other single bad bars: AUB 2022-05-09 (Close below a flat O=H=L bar, volume 99), QRI 2026-12-21 (Close 1.608 > High 1.50).",
+    "suspensions_as_flat_bars": "Yahoo fills trading suspensions with flat, zero-volume bars rather than leaving date gaps (no calendar gaps > 14 days were found in any file). Long runs: CTD 261 bars (2025-08-25..2026-09-02, then -85.6% on resumption 2026-09-03), MI6 69 bars (2025-01..04), WAF 64 bars (2025-08..11), LOT 27 bars (2026-06/07), OML 17, RWC 10, VAU 10. Treat zero-volume runs as non-trading days for range detection.",
+    "recent_suspensions_current_or_just_removed": "SDF: flat zero-volume bars on 2026-12-23 and 2026-12-24 (scheme suspension), consistent with S&P removal effective 2026-12-23. RWC: suspended since 2026-12-07/08 (last bar 2026-12-21). No current (in_current_index=true) member has a stale last bar; all end 2026-12-24.",
+    "corporate_action_factors": "Yahoo 'Stock Splits' includes consolidations and capital-return factors, e.g. SUN 0.8511 (2025-02-17), ELV 1/150 (2025-09-12), AMC 1/5 (2026-01-13), PDI 1/5 (2026-08-26), CMW 1/5 (2026-11-19), ZIP 1/5 (2026-11-23). OHLC in the files are already back-adjusted by these factors.",
+    "spike_and_revert_candidates": "Moves >40% immediately followed by >25% reversal (possible bad bars, check before use): 4DX 2025-09-08 (+49.5% then -27.5%), IMM 2026-03-13 (-88.6% then +35.6%), IPX 2023-06-14 (+69.5% then -32.9%), LOT 2026-07-27 (-43.2% then +26.0%, right after a 27-day zero-volume run). Other >40% moves listed under anomalies_by_code are mostly small-cap news/takeover events (e.g. WA1 +418% 2022-10-26, DTR +200% 2025-05-02).",
+    "code_history": "SKG.AX carries the former ASK history (from 2023-08-01). ELV, SGH, DNL and AOV have full 5-year history on Yahoo despite earlier code changes. CCL.AX is Cuscal from its 2024-11-25 listing (no Coca-Cola Amatil data). MFG/BJY history before 2026-11-03 is missing."
+  }
+}
