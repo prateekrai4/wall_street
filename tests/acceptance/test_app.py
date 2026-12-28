@@ -51,7 +51,8 @@ RANGE_TRACES = ("Support", "Resistance", "Support touch", "Resistance touch")
 
 def test_three_tabs_with_placeholders(app):
     assert [t.label for t in app.tabs] == ["Research screener", "Live watchlist", "Strategy backtest"]
-    assert "coming in the next slice" in app.tabs[1].info[0].value
+    assert app.tabs[1].subheader[0].value.startswith("Prices as of")
+    assert {"wl_near_high", "wl_near_low", "wl_alerts", "wl_intact"} <= {d.key for d in app.tabs[1].dataframe}
     assert "coming in a later slice" in app.tabs[2].info[0].value
 
 

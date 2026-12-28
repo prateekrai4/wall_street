@@ -17,7 +17,7 @@ from plotly.subplots import make_subplots
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from rangescan import data, pipeline  # noqa: E402
+from rangescan import data, pipeline, watchlist  # noqa: E402
 from rangescan.indicators import rsi, sma  # noqa: E402
 from rangescan.ranking import TREND_FILTERS  # noqa: E402
 from rangescan.settings import (  # noqa: E402
@@ -50,6 +50,35 @@ TABLE_COLUMNS = {
     "time_in_range": "Time in range", "open_ranges": "Open now", "latest_support": "Latest support",
     "latest_resistance": "Latest resistance", "latest_status": "Latest status",
 }
+RANGE_TABLE_COLUMNS = [
+    "range_no", "support", "resistance", "width_pct", "first_touch_date", "confirmation_date",
+    "trend_at_confirmation", "share_uptrend", "share_downtrend", "share_sideways",
+    "tests", "holds", "hold_rate", "status", "end_date", "excused_exdiv_dates",
+]
+# Watchlist defaults: closeness to the 52-week high or low (%), trend-alert window and
+# the 'Recently confirmed only' window (trading days)
+WATCHLIST_CLOSENESS = 2.0
+WATCHLIST_ALERT_DAYS = 5
+WATCHLIST_RECENT_DAYS = 60
+NEAR_HIGH_COLUMNS = {
+    "asx_code": "Code", "company_name": "Company", "in_index": "In index now", "last_close": "Last close",
+    "high_52w": "52-week high", "pct_from_high": "From high", "trend": "Trend",
+}
+NEAR_LOW_COLUMNS = {
+    "asx_code": "Code", "company_name": "Company", "in_index": "In index now", "last_close": "Last close",
+    "low_52w": "52-week low", "pct_from_low": "From low", "trend": "Trend",
+}
+ALERT_COLUMNS = {
+    "asx_code": "Code", "company_name": "Company", "new_trend": "New trend", "entry_date": "Entered",
+    "days_ago": "Trading days ago", "previous_trend": "Previous trend", "trend": "Trend now",
+    "last_close": "Last close",
+}
+INTACT_COLUMNS = {
+    "asx_code": "Code", "company_name": "Company", "horizon": "Horizon", "support": "Support",
+    "resistance": "Resistance", "confirmation_date": "Confirmed", "days_since": "Trading days since",
+    "position": "Position in range", "stock_score": "Reliability score", "stock_hold_rate": "Hold rate",
+    "stock_tests": "Tests", "stock_ranges": "Ranges",
+}
 
 
 def _stamp(path: Path) -> float:
@@ -71,9 +100,24 @@ def load_names() -> dict:
 
 
 @st.cache_data(show_spinner=False)
+def load_in_index() -> dict:
+    universe = data.load_universe()
+    return dict(zip(universe["asx_code"], universe["in_current_index"]))
+
+
+@st.cache_data(show_spinner=False)
 def load_bars(code: str) -> pd.DataFrame | None:
     cleaned, _, _ = pipeline.load_clean(PRICES_DIR, code)
     return cleaned
+
+
+def _prices_stamp() -> float:
+    return max((p.stat().st_mtime for p in PRICES_DIR.glob("*.csv")), default=0.0)
+
+
+@st.cache_data(show_spinner=False)
+def load_watchlist(prices_dir: str, stamp: float) -> pd.DataFrame:
+    return watchlist.build(data.load_universe()["asx_code"], prices_dir)
 
 
 def screener_table(ranges: pd.DataFrame, scores: pd.DataFrame, horizon: str, trend: str, show_all: bool) -> pd.DataFrame:
@@ -266,14 +310,22 @@ def stock_detail(ranges: pd.DataFrame, table: pd.DataFrame, horizon: str, trend:
     stock_ranges = ranges[(ranges["asx_code"] == code) & (ranges["horizon"] == horizon)]
     if trend != "all":
         stock_ranges = stock_ranges[stock_ranges["trend_at_confirmation"] == trend]
+    stock_chart(code, stock_ranges)
+
+
+def stock_chart(code: str, stock_ranges: pd.DataFrame, prefix: str = "", table_columns=RANGE_TABLE_COLUMNS):
+    """Chart controls, chart and range table for one stock.
+
+    `prefix` keeps each tab's widget keys apart; the screener uses none.
+    """
     bars = load_bars(code)
     if bars is None:
         st.info("No usable price history for this stock.")
         return
     v1, v2, v3 = st.columns([3, 2, 3])
-    view = v1.radio("Chart view", list(CHART_VIEWS), horizontal=True, key="chart_view",
+    view = v1.radio("Chart view", list(CHART_VIEWS), horizontal=True, key=f"{prefix}chart_view",
                     help="Regroups the prices only; ranges are always detected on daily prices.")
-    style = v2.radio("Chart style", CHART_STYLES, horizontal=True, key="chart_style",
+    style = v2.radio("Chart style", CHART_STYLES, horizontal=True, key=f"{prefix}chart_style",
                      help="Line follows each period's closing price.")
     toggles = v3.columns(len(MOVING_AVERAGES))
     averages = []
@@ -281,21 +333,15 @@ def stock_detail(ranges: pd.DataFrame, table: pd.DataFrame, horizon: str, trend:
         # Colour key: the swatch above each toggle is the colour of its line in the chart and legend
         col.markdown(f'<span style="color:{color};font-size:1.4em" data-ma="{window}">━━</span>',
                      unsafe_allow_html=True)
-        if col.checkbox(f"{window}-day", value=False, key=f"ma{window}"):
+        if col.checkbox(f"{window}-day", value=False, key=f"{prefix}ma{window}"):
             averages.append(window)
-    volume_average = st.checkbox(f"Show {VOLUME_AVERAGE}-period average volume line", value=False, key="vol_avg")
+    volume_average = st.checkbox(f"Show {VOLUME_AVERAGE}-period average volume line", value=False,
+                                 key=f"{prefix}vol_avg")
     st.plotly_chart(range_chart(code, bars, stock_ranges, view, tuple(averages), style, volume_average),
-                    width="stretch", key="chart")
+                    width="stretch", key=f"{prefix}chart")
     st.caption(f"Volume is summed per displayed period; RSI ({RSI_PERIOD}) uses the displayed period's closes, "
                "so weekly, monthly and yearly RSI differ from daily RSI.")
-    st.dataframe(
-        stock_ranges[[
-            "range_no", "support", "resistance", "width_pct", "first_touch_date", "confirmation_date",
-            "trend_at_confirmation", "share_uptrend", "share_downtrend", "share_sideways",
-            "tests", "holds", "hold_rate", "status", "end_date", "excused_exdiv_dates",
-        ]],
-        hide_index=True, width="stretch",
-    )
+    st.dataframe(stock_ranges[list(table_columns)], hide_index=True, width="stretch")
 
 
 def screener(ranges: pd.DataFrame, scores: pd.DataFrame, summary: dict):
@@ -340,6 +386,100 @@ def screener(ranges: pd.DataFrame, scores: pd.DataFrame, summary: dict):
     settings_panel(summary)
 
 
+def intact_ranges(ranges: pd.DataFrame, scores: pd.DataFrame, stocks: pd.DataFrame,
+                  recent_days: int | None) -> pd.DataFrame:
+    """Ranges still open, with each company's record over all its ranges on that horizon."""
+    table = ranges[ranges["status"] == "open"].copy()
+    table["days_since"] = table["active_days"] - 1
+    if recent_days is not None:
+        table = table[table["days_since"] < recent_days]
+    record = scores.loc[scores["trend_filter"] == "all", ["asx_code", "horizon", "score", "hold_rate", "tests", "ranges"]]
+    record = record.rename(columns={"score": "stock_score", "hold_rate": "stock_hold_rate",
+                                    "tests": "stock_tests", "ranges": "stock_ranges"})
+    table = table.merge(record, on=["asx_code", "horizon"], how="left")
+    close = table["asx_code"].map(stocks.set_index("asx_code")["last_close"])
+    table["position"] = (close - table["support"]) / (table["resistance"] - table["support"])
+    table["company_name"] = table["asx_code"].map(load_names())
+    return table.sort_values(["confirmation_date", "asx_code"], ascending=[False, True]).reset_index(drop=True)
+
+
+def _pick(event, key: str, codes: list[str]):
+    """A newly clicked row selects its stock; the most recent click in any table wins."""
+    rows = list(event.selection.rows)
+    if rows == st.session_state.get(f"{key}_prev", []):
+        return
+    st.session_state[f"{key}_prev"] = rows
+    if rows and rows[0] < len(codes):
+        st.session_state["wl_stock"] = codes[rows[0]]
+
+
+def watch_table(caption: str, table: pd.DataFrame, columns: dict, key: str, column_config: dict):
+    st.caption(f"{len(table)} {caption}")
+    event = st.dataframe(
+        table[list(columns)].rename(columns=columns), hide_index=True, width="stretch", key=key,
+        on_select="rerun", selection_mode="single-row", column_config=column_config,
+    )
+    _pick(event, key, table["asx_code"].tolist())
+
+
+def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame):
+    stocks = load_watchlist(str(PRICES_DIR), _prices_stamp())
+    if stocks.empty:
+        st.info("No usable price history in the price cache.")
+        return
+    as_of = stocks["price_date"].max()
+    older = int((stocks["price_date"] < as_of).sum())
+    st.subheader(f"Prices as of {as_of}")
+    st.caption("From the cached prices; nothing is downloaded."
+               + (f" {older} stock(s) have older last prices." if older else ""))
+
+    names = load_names()
+    stocks = stocks.assign(company_name=stocks["asx_code"].map(names),
+                           in_index=stocks["asx_code"].map(load_in_index()))
+    pct = st.column_config.NumberColumn(format="percent")
+    price = st.column_config.NumberColumn(format="%.3f")
+
+    # Panel labels stay fixed (counts go inside), so a collapsed panel stays collapsed when its rows change
+    with st.expander("52 wk AVG", expanded=True):
+        closeness = st.columns([2, 3])[0].slider("Within this % of the 52-week high or low", 0.5, 10.0,
+                                                 WATCHLIST_CLOSENESS, 0.5, key="wl_closeness") / 100
+        with st.expander("Near 52-week high", expanded=True):
+            near_high = stocks[stocks["pct_from_high"] >= -closeness]
+            watch_table("stocks", near_high.sort_values(["pct_from_high", "asx_code"], ascending=[False, True]),
+                        NEAR_HIGH_COLUMNS, "wl_near_high",
+                        {"From high": pct, "Last close": price, "52-week high": price})
+        with st.expander("Near 52-week low", expanded=True):
+            near_low = stocks[stocks["pct_from_low"] <= closeness]
+            watch_table("stocks", near_low.sort_values(["pct_from_low", "asx_code"]),
+                        NEAR_LOW_COLUMNS, "wl_near_low",
+                        {"From low": pct, "Last close": price, "52-week low": price})
+    with st.expander("Trend Alerts", expanded=True):
+        alert_days = st.columns([2, 3])[0].slider("Trend alerts: entered within the last N trading days", 1,
+                                                  watchlist.ALERT_WINDOW, WATCHLIST_ALERT_DAYS, key="wl_alert_days")
+        alerts = stocks[stocks["days_ago"] < alert_days]
+        watch_table("stocks moved into an uptrend or downtrend",
+                    alerts.assign(days_ago=alerts["days_ago"].astype(int)).sort_values(["days_ago", "asx_code"]),
+                    ALERT_COLUMNS, "wl_alerts", {"Last close": price})
+    with st.expander("Current Detected Ranges", expanded=True):
+        c1, c2, _ = st.columns([2, 2, 3])
+        recent_only = c1.toggle("Recently confirmed only", value=False, key="wl_recent",
+                                help="Only intact ranges confirmed within the set number of trading days.")
+        recent_days = c2.number_input("Confirmed within (trading days)", min_value=1, value=WATCHLIST_RECENT_DAYS,
+                                      step=5, key="wl_recent_days", disabled=not recent_only)
+        watch_table("confirmed ranges not yet broken out",
+                    intact_ranges(ranges, scores, stocks, recent_days if recent_only else None),
+                    INTACT_COLUMNS, "wl_intact",
+                    {"Support": price, "Resistance": price, "Position in range": pct,
+                     "Reliability score": st.column_config.NumberColumn(format="%.3f"), "Hold rate": pct})
+
+    code = st.session_state.get("wl_stock")
+    if code is None:
+        st.info("Click a row in any table above to see that stock's chart.")
+        return
+    st.subheader(f"{code} - {names.get(code, '')}")
+    stock_chart(code, ranges[ranges["asx_code"] == code], prefix="wl_", table_columns=["horizon", *RANGE_TABLE_COLUMNS])
+
+
 def main():
     st.set_page_config(page_title="ASX Range Scanner", layout="wide")
     st.title("ASX 300 range scanner")
@@ -352,8 +492,7 @@ def main():
     with screener_tab:
         screener(ranges, scores, summary)
     with watchlist_tab:
-        st.info("Live watchlist: coming in the next slice. It will list confirmed ranges that are still "
-                "intact today and how close each stock is to its support or resistance.")
+        live_watchlist(ranges, scores)
     with backtest_tab:
         st.info("Strategy backtest: coming in a later slice. It will simulate buying near support and "
                 "selling near resistance after confirmation, with stops and trading costs.")

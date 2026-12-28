@@ -25,8 +25,8 @@ Price data is already cached in `data/`. The tool reads it and never changes it.
 .venv/bin/streamlit run app/streamlit_app.py     # open the app
 ```
 
-The app has three tabs. **Research screener** works in this version. **Live watchlist**
-and **Strategy backtest** are placeholders for later versions.
+The app has three tabs. **Research screener** and **Live watchlist** work in this version.
+**Strategy backtest** is a placeholder for a later version.
 
 Each stock's chart can be shown in daily, weekly, monthly or yearly periods, as candles, a
 closing-price line, or both. The view only regroups the prices: ranges are always
@@ -41,6 +41,38 @@ Under the price chart, two panels share its time axis:
 - **RSI (14):** Wilder's method on the displayed period's closes, with lines at 70 and 30.
 
 Both panels are display only.
+
+## Live watchlist
+
+The watchlist works from the cached prices and shows their date ("Prices as of ...").
+Nothing is downloaded, so it is as current as the cache. Its four sections sit in
+collapsible panels, all open at first. Each panel holds its own control:
+
+- **52 wk AVG** holds two panels of its own, one above the other, each of which can be
+  collapsed:
+  - **Near 52-week high** and **Near 52-week low:** stocks whose last close is within the
+    closeness setting of the highest high or lowest low of the last 250 trading days.
+    Stocks that left the ASX 300 in the past year are included, marked in the *In index
+    now* column.
+- **Trend Alerts:** stocks that moved into an uptrend or a downtrend within the alert
+  window, using the same 20/50/200-day trend labels as the screener. Each row shows the
+  previous trend and the trend now, so a move that has already reversed is visible. A
+  move back to sideways does not raise an alert.
+- **Current Detected Ranges:** intact ranges, meaning confirmed ranges (short and long)
+  that have not broken out, read from `results/`. Each shows where the last close sits in
+  the range and the company's reliability score, hold rate, tests and number of ranges from
+  all its past ranges on that horizon.
+
+Controls and their defaults:
+
+| Panel | Control | Default |
+|---|---|---|
+| 52 wk AVG | Within this % of the 52-week high or low | 2% |
+| Trend Alerts | Trend alerts: entered within the last N trading days | 5 (up to 20) |
+| Current Detected Ranges | Recently confirmed only | Off; when on, intact ranges confirmed within the last 60 trading days |
+
+Click a row in any section to show that stock's chart below, with the same controls as
+the screener and its range lines for both horizons. The most recent click wins.
 
 ## How ranges are found
 
