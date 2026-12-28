@@ -11,6 +11,7 @@ from rangescan.settings import NAMED_OPTIONS, STRICT_MIN_SPAN_DAYS, STRICT_MIN_T
 def test_provisional_defaults_load_when_not_calibrated(tmp_path):
     s = load_defaults(tmp_path / "missing.json")
     assert s == Settings()
+    assert s.breakout_closes == 2
     assert s.min_touches == STRICT_MIN_TOUCHES == 3
     assert s.min_span_days == STRICT_MIN_SPAN_DAYS == 40
 

@@ -28,6 +28,20 @@ Price data is already cached in `data/`. The tool reads it and never changes it.
 The app has three tabs. **Research screener** works in this version. **Live watchlist**
 and **Strategy backtest** are placeholders for later versions.
 
+Each stock's chart can be shown in daily, weekly, monthly or yearly periods, as candles, a
+closing-price line, or both. The view only regroups the prices: ranges are always
+detected on daily prices and drawn at their daily dates, and grouped candles are centred
+on their period. Checkboxes add the 20-, 50- and 200-day moving averages (the same daily
+averages that define the trend labels), each with a colour key that matches the legend.
+
+Under the price chart, two panels share its time axis:
+
+- **Volume:** each period's total, green when the period closed up and red when it
+  closed down, with an optional 20-period average line.
+- **RSI (14):** Wilder's method on the displayed period's closes, with lines at 70 and 30.
+
+Both panels are display only.
+
 ## How ranges are found
 
 - **Data cleaning.** Zero-volume runs (suspensions) are removed as non-trading days.
@@ -50,13 +64,19 @@ and **Strategy backtest** are placeholders for later versions.
   Tolerance, width and the "move away" distance scale with the 14-day ATR.
 - **Horizons.** *Short* when the confirming touches span 40-120 trading days. *Long*
   when they span 250 or more.
-- **After confirmation.** Each return to a level is a *test*. It *holds* if price moves
-  away again. It *fails* on a breakout, meaning the configured number of closes beyond
-  the level by more than the tolerance. The ex-dividend day and the next trading day are
+- **After confirmation.** Each return to within tolerance of a level is a *test*. It
+  *holds* when a later day closes clear of the touch zone by the reset distance (support +
+  tolerance + reset, or resistance − tolerance − reset). A day that resolves a hold can't
+  also start a new test, so price resting on or hugging a level is one test. A test
+  *fails* on a breakout: 2 consecutive closes beyond the level by more than the tolerance.
+  This 2-close rule is fixed rather than calibrated, because a single close outside is
+  often a one-day poke. A range is never confirmed if such a breakout already happened
+  after its last touch. The ex-dividend day and the next trading day are
   excused unless the drop exceeds the dividend plus the tolerance. A range ends at its
   breakout, or is marked open at the end of the data.
-- **Reliability score.** The 90% Wilson lower bound of the pooled post-confirmation hold
-  rate, for each stock and horizon. Ties break on time spent in a confirmed range, then
+- **Reliability score.** The Wilson lower bound of the pooled post-confirmation hold
+  rate, for each stock and horizon. It uses z = 1.645: the lower end of a two-sided 90%
+  interval, which is the same as a one-sided 95% bound. Ties break on time spent in a confirmed range, then
   on the number of ranges. Fewer than 2 tests means insufficient evidence.
 
 ## Outputs (`results/`)
@@ -79,6 +99,11 @@ and **Strategy backtest** are placeholders for later versions.
   long ranges.
 - **Mid-length ranges.** Touches spanning 121-249 trading days are not searched as a
   separate horizon.
+- **Formation excursions.** Before confirmation, up to the allowed share of closes (10-15%)
+  may sit outside the band, so some long ranges include weeks spent outside it before they
+  are confirmed.
+- **Penny stocks.** When a stock only trades in tick-sized steps, a tick can be a large
+  part of the tolerance.
 
 ## Tests
 

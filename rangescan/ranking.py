@@ -7,7 +7,7 @@ import math
 import numpy as np
 import pandas as pd
 
-Z_90 = 1.6448536269514722  # two-sided 90% interval
+Z_90 = 1.6448536269514722  # lower end of a two-sided 90% interval (a one-sided 95% bound)
 MIN_TESTS = 2
 TREND_FILTERS = ("all", "uptrend", "downtrend", "sideways", "unlabelled")
 
@@ -41,7 +41,8 @@ def score_stocks(ranges: pd.DataFrame, stocks: pd.DataFrame, horizon: str, trend
     )
     out = stocks[["asx_code", "trading_days"]].merge(agg, on="asx_code", how="left")
     for col in ("ranges", "tests", "holds", "active_days", "open_ranges"):
-        out[col] = out[col].fillna(0).astype(int)
+        # Selections with no ranges merge in an all-missing column; make it numeric first
+        out[col] = pd.to_numeric(out[col], errors="coerce").fillna(0).astype(int)
     out["hold_rate"] = np.where(out["tests"] > 0, out["holds"] / out["tests"].where(out["tests"] > 0, 1), np.nan)
     out["time_in_range"] = out["active_days"] / out["trading_days"]
     out["insufficient_evidence"] = out["tests"] < MIN_TESTS

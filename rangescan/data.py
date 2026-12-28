@@ -11,6 +11,9 @@ from .settings import PROJECT_ROOT
 DEFAULT_UNIVERSE = PROJECT_ROOT / "data" / "universe" / "asx300_composite.csv"
 DEFAULT_PRICES_DIR = PROJECT_ROOT / "data" / "prices" / "yahoo_daily_5y"
 
+PRICE_DECIMALS = 6
+PRICE_DECIMAL_COLUMNS = ["open", "high", "low", "close", "dividends"]
+
 PRICE_COLUMNS = {
     "Open": "open",
     "High": "high",
@@ -48,5 +51,7 @@ def load_prices(prices_dir: Path | str, code: str) -> pd.DataFrame | None:
     df = df.dropna(subset=["open", "high", "low", "close"])
     df["volume"] = df["volume"].fillna(0)
     df["dividends"] = df["dividends"].fillna(0.0)
+    # Yahoo values carry float32 noise (e.g. 5.230000019); round it away
+    df[PRICE_DECIMAL_COLUMNS] = df[PRICE_DECIMAL_COLUMNS].round(PRICE_DECIMALS)
     df = df.drop_duplicates(subset="date", keep="last").sort_values("date")
     return df.reset_index(drop=True)

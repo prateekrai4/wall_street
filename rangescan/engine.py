@@ -118,6 +118,30 @@ def _distinct_touches(members: np.ndarray, prep: Prepared, level: float, reset: 
     return np.asarray(kept, dtype=np.int64)
 
 
+def _effective_dividend(div: np.ndarray, t: np.ndarray | int):
+    """Dividend excusing day t: paid on t (ex-date) or on the trading day before."""
+    prev = np.where(np.asarray(t) > 0, div[np.maximum(np.asarray(t) - 1, 0)], 0.0)
+    return np.where(div[t] > 0, div[t], prev)
+
+
+def _beyond_band(prep: Prepared, idx: np.ndarray, S: float, R: float, tol: float):
+    """Masks of closes below and above the band; an ex-dividend drop within the
+    dividend is excused (returned as the third mask)."""
+    close = prep.close[idx]
+    down_excess = (S - tol) - close
+    dividend = _effective_dividend(prep.dividends, idx)
+    excused = (down_excess > 0) & (dividend > 0) & (down_excess <= dividend)
+    return (down_excess > 0) & ~excused, close > R + tol, excused
+
+
+def _longest_run(mask: np.ndarray) -> int:
+    if not mask.any():
+        return 0
+    padded = np.r_[False, mask, False].astype(np.int8)
+    edges = np.flatnonzero(np.diff(padded))
+    return int((edges[1::2] - edges[::2]).max())
+
+
 def _alternating_visits(s_touch: np.ndarray, r_touch: np.ndarray) -> tuple[int, int]:
     """Count visits to each level, merging consecutive touches of the same level.
 
@@ -183,6 +207,11 @@ def find_candidate(prep: Prepared, settings: Settings, d: int, search_start: int
             inside = np.count_nonzero((seg >= band_lo) & (seg <= band_hi)) / len(seg)
             if inside < settings.min_inside_share:
                 continue
+            # A range that already broke out after its last touch is not confirmed
+            since_last = np.arange(max(s_touch[-1], r_touch[-1]) + 1, d + 1)
+            down, up, _ = _beyond_band(prep, since_last, s_level, r_level, tol)
+            if max(_longest_run(down), _longest_run(up)) >= settings.breakout_closes:
+                continue
             key = (len(s_touch) + len(r_touch), span, -first)
             if best_key is None or key > best_key:
                 best_key = key
@@ -193,41 +222,37 @@ def find_candidate(prep: Prepared, settings: Settings, d: int, search_start: int
 def track(prep: Prepared, settings: Settings, cand: Candidate, conf: int) -> dict:
     """Score a confirmed range on the bars after its confirmation day."""
     S, R, tol, reset = cand.support, cand.resistance, cand.tolerance, cand.reset
-    hi, lo, close, div = prep.high, prep.low, prep.close, prep.dividends
+    hi, lo, close = prep.high, prep.low, prep.close
 
-    # A side is armed once price has moved away from it since its last touch
-    sup_state = "armed" if hi[cand.support_touches[-1]:conf + 1].max() >= S + reset else "waiting"
-    res_state = "armed" if lo[cand.resistance_touches[-1]:conf + 1].min() <= R - reset else "waiting"
+    # A side is armed once a close has moved clear of its touch zone by the
+    # reset distance since its last touch. Moves away are judged on closes: the
+    # close is the last price of the bar, so it comes after that bar's low or high.
+    sup_clear, res_clear = S + tol + reset, R - tol - reset
+    sup_state = "armed" if close[cand.support_touches[-1]:conf + 1].max() >= sup_clear else "waiting"
+    res_state = "armed" if close[cand.resistance_touches[-1]:conf + 1].min() <= res_clear else "waiting"
     holds = fails = 0
     beyond_down = beyond_up = 0
     sup_tests, res_tests, excused = [], [], []
     status, end = "open", None
 
     for t in range(conf + 1, prep.n):
-        # Resolve tests already in progress using today's move away from the level
-        if sup_state == "testing" and hi[t] >= S + reset:
-            holds += 1
+        # Resolve tests started on earlier bars, or re-arm a side, when a close
+        # moves away from the level; that bar cannot also start a new test.
+        sup_moved = sup_state != "armed" and close[t] >= sup_clear
+        if sup_moved:
+            holds += sup_state == "testing"
             sup_state = "armed"
-        elif sup_state == "waiting" and hi[t] >= S + reset:
-            sup_state = "armed"
-        if res_state == "testing" and lo[t] <= R - reset:
-            holds += 1
-            res_state = "armed"
-        elif res_state == "waiting" and lo[t] <= R - reset:
+        res_moved = res_state != "armed" and close[t] <= res_clear
+        if res_moved:
+            holds += res_state == "testing"
             res_state = "armed"
 
         # Breakouts on closes; ex-dividend day and the next day are excused
-        down_excess = (S - tol) - close[t]
-        if down_excess > 0:
-            dividend = div[t] if div[t] > 0 else (div[t - 1] if t > 0 else 0.0)
-            if dividend > 0 and down_excess <= dividend:
-                excused.append(t)
-                beyond_down = 0
-            else:
-                beyond_down += 1
-        else:
-            beyond_down = 0
-        beyond_up = beyond_up + 1 if close[t] > R + tol else 0
+        down, up, is_excused = (bool(m[0]) for m in _beyond_band(prep, np.array([t]), S, R, tol))
+        if is_excused:
+            excused.append(t)
+        beyond_down = beyond_down + 1 if down else 0
+        beyond_up = beyond_up + 1 if up else 0
         if beyond_down >= settings.breakout_closes:
             fails += 1
             status, end = "broken_down", t
@@ -238,10 +263,10 @@ def track(prep: Prepared, settings: Settings, cand: Candidate, conf: int) -> dic
             break
 
         # New tests start when price returns to within tolerance of a level
-        if sup_state == "armed" and lo[t] <= S + tol:
+        if sup_state == "armed" and not sup_moved and lo[t] <= S + tol:
             sup_state = "testing"
             sup_tests.append(t)
-        if res_state == "armed" and hi[t] >= R - tol:
+        if res_state == "armed" and not res_moved and hi[t] >= R - tol:
             res_state = "testing"
             res_tests.append(t)
 

@@ -88,6 +88,48 @@ def test_single_close_beyond_does_not_break_when_two_required():
     assert out["status"] == "open"
 
 
+def test_resting_on_a_level_then_breaking_is_one_failed_test():
+    out = _track([(10.05, 10.6, 10.3)] * 5 + [
+        (9.7, 10.0, 9.8),     # 1st close below support - tol
+        (9.6, 9.9, 9.7),      # 2nd -> breakout down
+    ])
+    assert out["support_tests"] == [6]
+    assert (out["tests"], out["holds"]) == (1, 0)
+    assert out["status"] == "broken_down"
+
+
+def test_identical_hugging_bars_are_one_test_without_holds():
+    # Closes reach support + reset (10.5) but not support + tol + reset (10.6)
+    out = _track([(10.05, 10.6, 10.5)] * 10)
+    assert out["support_tests"] == [6]
+    assert (out["tests"], out["holds"]) == (0, 0)  # the one test is unresolved at the end
+    assert out["status"] == "open"
+    out = _track([(10.05, 10.6, 10.5)] * 10 + [(9.7, 10.0, 9.8), (9.6, 9.9, 9.7)])
+    assert (out["tests"], out["holds"], out["status"]) == (1, 0, "broken_down")
+
+
+def test_alternating_hugging_bars_are_one_test_without_holds():
+    out = _track([(10.05, 10.4, 10.3), (10.05, 10.8, 10.55)] * 5 + [(9.7, 10.0, 9.8), (9.6, 9.9, 9.7)])
+    assert out["support_tests"] == [6]
+    assert (out["tests"], out["holds"], out["status"]) == (1, 0, "broken_down")
+
+
+def test_close_clear_of_the_touch_zone_is_a_hold():
+    out = _track([(10.05, 10.4, 10.3), (10.3, 10.7, 10.65)])   # above support + tol + reset (10.6)
+    assert (out["tests"], out["holds"]) == (1, 1)
+
+
+def test_bar_that_resolves_a_hold_does_not_start_a_new_test():
+    out = _track([
+        (10.05, 10.4, 10.3),  # 6: support test starts
+        (10.05, 10.8, 10.7),  # 7: closes away -> hold; its low touches again but no new test
+        (10.3, 10.8, 10.6),   # 8: stays away
+    ])
+    assert out["support_tests"] == [6]
+    assert (out["tests"], out["holds"]) == (1, 1)
+    assert out["status"] == "open"
+
+
 def test_ex_dividend_drop_within_dividend_plus_tolerance_is_excused():
     bars = [
         (9.7, 10.1, 9.75),    # 6: ex-dividend day, excess 0.15 <= dividend 0.3

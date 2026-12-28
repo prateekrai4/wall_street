@@ -42,7 +42,8 @@ def triangle_range(seed: int, n: int = 280):
 
 
 def drift_trend(seed: int, n: int = 280) -> pd.DataFrame:
+    """Pure trend as the Spec defines it: 0.2-0.4% daily drift, 1.2% daily noise."""
     rng = np.random.default_rng(50_000 + seed)
-    drift = rng.choice([-1, 1]) * rng.uniform(0.0015, 0.004)
-    close = rng.uniform(2, 80) * np.exp(np.cumsum(drift + rng.normal(0, 0.013, n)))
+    drift = rng.choice([-1, 1]) * rng.uniform(0.002, 0.004)
+    close = rng.uniform(2, 80) * np.exp(np.cumsum(drift + rng.normal(0, 0.012, n)))
     return _bars(close, rng)

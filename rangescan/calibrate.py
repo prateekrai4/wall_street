@@ -24,15 +24,18 @@ CALIBRATION_END = "2024-12-31"
 HOLDOUT_START = "2025-01-01"
 MIN_RANGES = 20
 STABILITY_PP = 0.10
-SYNTH_SERIES = 60
+SYNTH_SERIES = 100
 SYNTH_MIN_RECOVERY = 0.95
 SYNTH_MAX_FALSE_POSITIVE = 0.04  # stricter than the 5% acceptance limit to leave margin
 
+# 24 combinations at about 27 seconds each keeps the study well inside the
+# 30-minute limit on a single check. The breakout rule is held at 2 closes:
+# a single close beyond the band is too often a one-day poke.
 GRID = {
     "swing_strength": [3, 5],
-    "tolerance_atr": [0.35, 0.5, 0.75],
+    "tolerance_atr": [0.35, 0.6, 0.8],
     "min_inside_share": [0.85, 0.90],
-    "breakout_closes": [1, 2],
+    "breakout_closes": [2],
     "reset_atr": [1.0],
     "min_width_atr": [2.5, 3.5],
 }

@@ -1,0 +1,12 @@
+{
+  "calib_hold_rate": 0.513661,
+  "calibration_end": "2024-12-31",
+  "chosen_combo": 14,
+  "combinations": 24,
+  "difference_pp": -6.828,
+  "fallback_used": false,
+  "holdout_hold_rate": 0.445378,
+  "holdout_start": "2025-01-01",
+  "reason": "best calibration hold rate is stable on the holdout",
+  "within_10pp": true
+}

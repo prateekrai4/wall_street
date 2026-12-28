@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from rangescan import hygiene, pipeline
+from rangescan import data, hygiene, pipeline
 
 
 def _bars(close, volume=None, high=None, low=None, dividends=None):
@@ -56,6 +56,14 @@ def test_reversing_spike_removed_but_lasting_move_kept():
     jump = [10, 10, 10, 15, 15.2, 15, 15]            # +50% that holds (e.g. takeover)
     cleaned, issues = hygiene.clean(_bars(jump), "TST")
     assert len(cleaned) == 7 and issues == []
+
+
+def test_loaded_prices_have_at_most_six_decimals():
+    for code in ("GPT", "CBA", "BHP", "MAH"):
+        bars = data.load_prices(data.DEFAULT_PRICES_DIR, code)
+        for col in ("open", "high", "low", "close", "dividends"):
+            values = bars[col].to_numpy()
+            assert np.allclose(values, np.round(values, 6), rtol=0, atol=1e-12), (code, col)
 
 
 def test_real_run_reports_known_bad_bars_and_ctd_suspension():

@@ -19,6 +19,15 @@ def test_calibration_files_written():
     assert OUT / "chosen_settings.json" == CALIBRATED_SETTINGS_PATH
 
 
+def test_grid_holds_breakout_at_two_closes_and_extends_tolerance():
+    assert calibrate.GRID["breakout_closes"] == [2]
+    assert 0.8 in calibrate.GRID["tolerance_atr"]
+    table = pd.read_csv(OUT / "sensitivity.csv")
+    assert set(table["breakout_closes"]) == {2}
+    assert 0.8 in set(table["tolerance_atr"].round(6))
+    assert load_defaults().breakout_closes == 2
+
+
 def test_sensitivity_table_covers_the_grid():
     table = pd.read_csv(OUT / "sensitivity.csv")
     assert len(table) == len(calibrate.grid_settings())

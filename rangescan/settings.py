@@ -41,7 +41,7 @@ class Settings:
     swing_strength: int = 3        # bars each side that make a swing high/low
     tolerance_atr: float = 0.5     # touch/breakout tolerance as a multiple of ATR14
     min_inside_share: float = 0.90  # share of closes that must stay inside the band
-    breakout_closes: int = 2       # consecutive closes beyond a level that make a breakout
+    breakout_closes: int = 2       # consecutive closes beyond a level that make a breakout (fixed rule, not calibrated)
     reset_atr: float = 1.0         # distance price must move away before a new touch/test counts
     min_width_atr: float = 3.0     # minimum range width as a multiple of ATR14
     # Fixed Strict minimums (may be raised, never lowered)

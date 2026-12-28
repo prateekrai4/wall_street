@@ -1,0 +1,23 @@
+{
+  "settings": {
+    "breakout_closes": 2,
+    "min_inside_share": 0.85,
+    "min_width_atr": 3.5,
+    "reset_atr": 1.0,
+    "swing_strength": 5,
+    "tolerance_atr": 0.35
+  },
+  "source": "calibration study",
+  "stability": {
+    "calib_hold_rate": 0.513661,
+    "calibration_end": "2024-12-31",
+    "chosen_combo": 14,
+    "combinations": 24,
+    "difference_pp": -6.828,
+    "fallback_used": false,
+    "holdout_hold_rate": 0.445378,
+    "holdout_start": "2025-01-01",
+    "reason": "best calibration hold rate is stable on the holdout",
+    "within_10pp": true
+  }
+}

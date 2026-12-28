@@ -1,6 +1,7 @@
 """C-006: Range Reliability Score and ranking order."""
 
 import math
+import warnings
 
 import pandas as pd
 import pytest
@@ -64,6 +65,16 @@ def test_insufficient_evidence_marked_and_ranked_last():
     assert table.loc["H", "ranges"] == 0
     sufficient = table[~table["insufficient_evidence"]]
     assert sufficient["rank"].max() < table.loc["C", "rank"]
+
+
+def test_empty_selection_ranks_without_dtype_warnings():
+    empty = _ranges([("A", 10, 9, 50, "uptrend")]).iloc[0:0].astype(object)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        table = score_stocks(empty, STOCKS, "long", "unlabelled")
+    assert len(table) == len(STOCKS)
+    assert (table[["ranges", "tests", "holds", "open_ranges"]] == 0).all().all()
+    assert table["insufficient_evidence"].all()
 
 
 def test_trend_filter_rescores_on_matching_ranges_only():
