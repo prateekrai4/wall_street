@@ -113,3 +113,20 @@ def test_no_confirmed_range_has_a_breakout_run_before_confirmation():
             assert not _breakout_run_before_confirmation(cleaned, r, settings.breakout_closes), r
             checked += 1
     assert checked >= 50
+
+
+def test_min_span_days_sets_the_shortest_short_range():
+    """Every short range's first and last touch are at least min_span_days apart."""
+    for span in (20, 60):
+        settings = replace(load_defaults(), min_span_days=span)
+        checked = 0
+        for seed in range(30):
+            cleaned, _ = hygiene.clean(synthetic.ranging(seed).df, "SYN")
+            dates = cleaned["date"].dt.strftime("%Y-%m-%d").tolist()
+            for r in engine.analyse(cleaned, settings):
+                if r["horizon"] != "short":
+                    continue
+                apart = dates.index(r["last_touch_date"]) - dates.index(r["first_touch_date"])
+                assert apart >= span, f"seed {seed} span {span}: touches only {apart} days apart"
+                checked += 1
+        assert checked >= 10, f"only {checked} short ranges at min_span_days={span}"

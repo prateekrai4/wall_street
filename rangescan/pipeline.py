@@ -28,7 +28,7 @@ RANGE_COLUMNS = [
 QUALITY_COLUMNS = ["asx_code", "date", "issue", "action", "detail"]
 
 
-def load_clean(prices_dir: Path, code: str, end_date: str | None = None):
+def load_clean(prices_dir: Path, code: str, end_date: str | None = None, min_days: int = MIN_HISTORY_DAYS):
     """Cleaned bars, hygiene issues, and a skip reason (None when usable)."""
     raw = data.load_prices(prices_dir, code)
     if raw is None:
@@ -36,8 +36,8 @@ def load_clean(prices_dir: Path, code: str, end_date: str | None = None):
     if end_date is not None:
         raw = raw[raw["date"] <= pd.Timestamp(end_date)].reset_index(drop=True)
     cleaned, issues = hygiene.clean(raw, code)
-    if len(cleaned) < MIN_HISTORY_DAYS:
-        return None, issues, f"short history: {len(cleaned)} trading days after cleaning (minimum {MIN_HISTORY_DAYS})"
+    if len(cleaned) < min_days:
+        return None, issues, f"short history: {len(cleaned)} trading days after cleaning (minimum {min_days})"
     return cleaned, issues, None
 
 

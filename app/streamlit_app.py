@@ -5,6 +5,7 @@ Run from the project folder:  streamlit run app/streamlit_app.py
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -17,17 +18,25 @@ from plotly.subplots import make_subplots
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from rangescan import data, pipeline, watchlist  # noqa: E402
-from rangescan.indicators import rsi, sma  # noqa: E402
-from rangescan.ranking import TREND_FILTERS  # noqa: E402
+from rangescan import data, download, pipeline, watchlist  # noqa: E402
+from rangescan.indicators import (  # noqa: E402
+    TREND_FLAT_BAND, TREND_NAMES, TREND_WINDOWS, best_fit, fit_change, magnitude_cuts, rsi, sma, trend_label,
+    trend_state,
+)
 from rangescan.settings import (  # noqa: E402
-    NAMED_OPTIONS, STRICT_MIN_SPAN_DAYS, STRICT_MIN_TOUCHES, from_options, load_defaults,
+    ADJUSTABLE_MINIMUMS, NAMED_OPTIONS, SHORT_MAX_SPAN, STRICT_MIN_SPAN_DAYS, STRICT_MIN_TOUCHES,
+    from_options, load_defaults,
+)
+from rangescan.strategies import REGISTRY  # noqa: E402
+from rangescan.strategies.base import (  # noqa: E402
+    EXIT_SETTINGS, FIGURES, days_held_step, days_held_table, load_inputs, net_profit, select, split_table,
+    stock_table, summarise,
 )
 
 RESULTS_DIR = Path(os.environ.get("RANGESCAN_RESULTS_DIR", pipeline.DEFAULT_OUT))
 PRICES_DIR = Path(os.environ.get("RANGESCAN_PRICES_DIR", data.DEFAULT_PRICES_DIR))
 
-HORIZON_LABELS = {"short": "Short (40-120 trading days)", "long": "Long (250+ trading days)"}
+LONG_HORIZON_LABEL = "Long (250+ trading days)"
 # Candle views regroup the daily bars for display only; detection always uses daily bars.
 CHART_VIEWS = {"Daily": None, "Weekly": "W-FRI", "Monthly": "ME", "Yearly": "YE"}
 CHART_STYLES = ("Candles", "Line", "Both")
@@ -36,6 +45,7 @@ UP_COLOR, DOWN_COLOR = "#26a69a", "#ef5350"
 VOLUME_AVERAGE = 20
 RSI_PERIOD = 14
 MOVING_AVERAGES = {20: "#6a1b9a", 50: "#ef6c00", 200: "#00838f"}
+FIT_COLORS = {"6 months": "#8d6e63", "12 months": "#212121"}
 OPTION_HELP = {
     "swing_strength": "Bars on each side that make a swing high or low",
     "tolerance_atr": "Touch and breakout tolerance, as a multiple of 14-day ATR",
@@ -43,42 +53,69 @@ OPTION_HELP = {
     "breakout_closes": "Consecutive closes beyond a level that count as a breakout",
     "reset_atr": "Move away from a level (in ATR) before another touch or test counts",
     "min_width_atr": "Minimum range width, as a multiple of 14-day ATR",
+    "min_span_days": "Minimum trading days between the first and last confirming touch of a short range",
 }
+# Allowed (min, max) for options that are not simply "at least 1"
+OPTION_BOUNDS = {"min_span_days": (STRICT_MIN_SPAN_DAYS, SHORT_MAX_SPAN)}
 TABLE_COLUMNS = {
     "rank": "Rank", "asx_code": "Code", "company_name": "Company", "score": "Reliability score",
     "hold_rate": "Hold rate", "holds": "Holds", "tests": "Tests", "ranges": "Ranges",
     "time_in_range": "Time in range", "open_ranges": "Open now", "latest_support": "Latest support",
     "latest_resistance": "Latest resistance", "latest_status": "Latest status",
+    "high_52w": "52-week high", "low_52w": "52-week low",
+    "trend_6m": "6 months Trend", "trend_12m": "12 months Trend", "trend_now": "Current Trend",
 }
 RANGE_TABLE_COLUMNS = [
     "range_no", "support", "resistance", "width_pct", "first_touch_date", "confirmation_date",
     "trend_at_confirmation", "share_uptrend", "share_downtrend", "share_sideways",
     "tests", "holds", "hold_rate", "status", "end_date", "excused_exdiv_dates",
 ]
-# Watchlist defaults: closeness to the 52-week high or low (%), trend-alert window and
-# the 'Recently confirmed only' window (trading days)
+# Watchlist defaults: closeness to the 52-week high or low (%), trend-alert window, the
+# 'Recently confirmed only' window and the 'Include recent breakouts' window (trading days)
 WATCHLIST_CLOSENESS = 2.0
 WATCHLIST_ALERT_DAYS = 5
+WATCHLIST_TREND_DAYS = 5
 WATCHLIST_RECENT_DAYS = 60
+WATCHLIST_BROKEN_DAYS = 60
+RANGE_STATUS = {"open": "Open", "broken_up": "Broke up", "broken_down": "Broke down"}
 NEAR_HIGH_COLUMNS = {
     "asx_code": "Code", "company_name": "Company", "in_index": "In index now", "last_close": "Last close",
-    "high_52w": "52-week high", "pct_from_high": "From high", "trend": "Trend",
+    "high_52w": "52-week high", "pct_from_high": "From high", "trend": "Current Trend",
 }
 NEAR_LOW_COLUMNS = {
     "asx_code": "Code", "company_name": "Company", "in_index": "In index now", "last_close": "Last close",
-    "low_52w": "52-week low", "pct_from_low": "From low", "trend": "Trend",
+    "low_52w": "52-week low", "pct_from_low": "From low", "trend": "Current Trend",
 }
 ALERT_COLUMNS = {
     "asx_code": "Code", "company_name": "Company", "new_trend": "New trend", "entry_date": "Entered",
-    "days_ago": "Trading days ago", "previous_trend": "Previous trend", "trend": "Trend now",
-    "last_close": "Last close",
+    "days_ago": "Trading days ago", "previous_trend": "Previous trend", "trend": "Current Trend",
+    "last_close": "Last close", "breakout_near_entry": "Breakout near entry", "range_horizon": "Range",
+    "range_status": "Range status", "range_support": "Support", "range_resistance": "Resistance",
+    "range_confirmed": "Range confirmed", "range_end": "Broke out",
 }
 INTACT_COLUMNS = {
-    "asx_code": "Code", "company_name": "Company", "horizon": "Horizon", "support": "Support",
+    "asx_code": "Code", "company_name": "Company", "horizon": "Horizon", "status": "Status", "support": "Support",
     "resistance": "Resistance", "confirmation_date": "Confirmed", "days_since": "Trading days since",
-    "position": "Position in range", "stock_score": "Reliability score", "stock_hold_rate": "Hold rate",
-    "stock_tests": "Tests", "stock_ranges": "Ranges",
+    "end_date": "Broke out", "position": "Position in range", "stock_score": "Reliability score",
+    "stock_hold_rate": "Hold rate", "stock_tests": "Tests", "stock_ranges": "Ranges",
 }
+# Backtest defaults: dollars invested in every trade, and cost per side (%)
+BACKTEST_AMOUNT = 10_000
+BACKTEST_COST = 0.2
+TRADE_TABLE_COLUMNS = {
+    "trade_id": "Trade", "entry_date": "Entry date", "entry_price": "Entry price", "exit_date": "Exit date",
+    "exit_price": "Exit price", "exit_reason": "Exit reason", "days_held": "Days held", "net": "Net profit ($)",
+}
+FIGURE_FORMATS = {
+    "net": "dollar", "win_rate": "percent", "avg_return": "percent", "total_return": "percent",
+    "max_drawdown": "dollar", "time_in_market": "percent", "hold_net": "dollar", "hold_return": "percent",
+}
+
+
+def horizon_labels(summary: dict) -> dict:
+    """Horizon names, with the short range's span taken from the settings the results used."""
+    span = summary.get("settings", {}).get("min_span_days", STRICT_MIN_SPAN_DAYS)
+    return {"short": f"Short ({span}-{SHORT_MAX_SPAN} trading days)", "long": LONG_HORIZON_LABEL}
 
 
 def _stamp(path: Path) -> float:
@@ -107,8 +144,15 @@ def load_in_index() -> dict:
 
 @st.cache_data(show_spinner=False)
 def load_bars(code: str) -> pd.DataFrame | None:
-    cleaned, _, _ = pipeline.load_clean(PRICES_DIR, code)
+    # Charts also cover stocks with too little history to analyse, so no minimum number of days
+    cleaned, _, _ = pipeline.load_clean(PRICES_DIR, code, min_days=1)
     return cleaned
+
+
+@st.cache_data(show_spinner=False)
+def load_lookup_codes(prices_dir: str, stamp: float) -> list[str]:
+    """Every universe stock that has a price file, whether or not it could be analysed."""
+    return [c for c in data.load_universe()["asx_code"] if data.price_path(prices_dir, c).exists()]
 
 
 def _prices_stamp() -> float:
@@ -120,18 +164,81 @@ def load_watchlist(prices_dir: str, stamp: float) -> pd.DataFrame:
     return watchlist.build(data.load_universe()["asx_code"], prices_dir)
 
 
-def screener_table(ranges: pd.DataFrame, scores: pd.DataFrame, horizon: str, trend: str, show_all: bool) -> pd.DataFrame:
-    table = scores[(scores["horizon"] == horizon) & (scores["trend_filter"] == trend)].copy()
-    if not show_all:
-        table = table[~table["insufficient_evidence"].astype(str).str.lower().eq("true")]
-    sel = ranges[ranges["horizon"] == horizon]
-    if trend != "all":
-        sel = sel[sel["trend_at_confirmation"] == trend]
-    latest = sel.sort_values("confirmation_date").groupby("asx_code").tail(1).set_index("asx_code")
+@st.cache_data(show_spinner=False)
+def load_range_ages(ranges: pd.DataFrame, prices_dir: str, stamp: float) -> pd.DataFrame:
+    return watchlist.range_ages(ranges, prices_dir)
+
+
+@st.cache_data(show_spinner=False)
+def load_trend_history(prices_dir: str, stamp: float) -> pd.DataFrame:
+    return watchlist.trend_history(data.load_universe()["asx_code"], prices_dir)
+
+
+def _backtest_stamps() -> tuple[float, float, float]:
+    return _prices_stamp(), _stamp(RESULTS_DIR / "ranges.csv"), _stamp(RESULTS_DIR / "run_summary.json")
+
+
+@st.cache_resource(show_spinner=False, max_entries=1)
+def load_backtest_inputs(prices_dir: str, results_dir: str, stamps: tuple):
+    """Cleaned bars, ranges and run settings shared by every strategy (read only, so not copied per run)."""
+    return load_inputs(prices_dir, results_dir)
+
+
+@st.cache_data(show_spinner=False, max_entries=32)
+def load_trades(key: str, params: tuple, prices_dir: str, results_dir: str, stamps: tuple):
+    """One strategy's trades and holdings for one set of its settings."""
+    return REGISTRY[key].simulate(load_backtest_inputs(prices_dir, results_dir, stamps), dict(params))
+
+
+PRICE_STAT_COLUMNS = ["high_52w", "low_52w", "trend_6m", "trend_12m", "trend_now"]
+
+
+@st.cache_data(show_spinner=False)
+def load_price_stats(prices_dir: str, stamp: float) -> pd.DataFrame:
+    """52-week high and low and the trend labels for every stock with a price file.
+
+    Uses the same cleaned bars as the charts. The 6 and 12 month trends come from the
+    gradient of a best-fit line, graded slight, moderate or high by percentiles taken
+    across all the stocks; the current trend is the 20/50/200-day order.
+    """
+    rows = []
+    for code in load_lookup_codes(prices_dir, stamp):
+        bars, _, _ = pipeline.load_clean(Path(prices_dir), code, min_days=1)
+        if bars is None:
+            continue
+        close = bars["close"].to_numpy(dtype=float)
+        levels = watchlist.snapshot(bars)
+        rows.append({
+            "asx_code": code, "high_52w": levels["high_52w"], "low_52w": levels["low_52w"],
+            "change_6m": fit_change(close, TREND_WINDOWS["6 months"]),
+            "change_12m": fit_change(close, TREND_WINDOWS["12 months"]),
+            "trend_now": TREND_NAMES[int(trend_state(close)[-1])],
+        })
+    stats = pd.DataFrame(rows, columns=["asx_code", "high_52w", "low_52w", "change_6m", "change_12m", "trend_now"])
+    stats = stats.set_index("asx_code")
+    for window in ("6m", "12m"):
+        cuts = magnitude_cuts(stats[f"change_{window}"])
+        stats[f"trend_{window}"] = [trend_label(change, cuts) for change in stats[f"change_{window}"]]
+    return stats
+
+
+def screener_table(ranges: pd.DataFrame, scores: pd.DataFrame, horizon: str) -> pd.DataFrame:
+    """One row per stock with a price file: ranked stocks first, then those with too little history to rank."""
+    scored = scores[(scores["horizon"] == horizon) & (scores["trend_filter"] == "all")].set_index("asx_code")
+    latest = (ranges[ranges["horizon"] == horizon].sort_values("confirmation_date")
+              .groupby("asx_code").tail(1).set_index("asx_code"))
+    codes = load_lookup_codes(str(PRICES_DIR), _prices_stamp())
+    stats = load_price_stats(str(PRICES_DIR), _prices_stamp())
+    table = scored.reindex(codes).rename_axis("asx_code").reset_index()
     table["latest_support"] = table["asx_code"].map(latest["support"])
     table["latest_resistance"] = table["asx_code"].map(latest["resistance"])
     table["latest_status"] = table["asx_code"].map(latest["status"])
+    for col in PRICE_STAT_COLUMNS:
+        table[col] = table["asx_code"].map(stats[col])
     table["company_name"] = table["asx_code"].map(load_names())
+    for col in ("rank", "holds", "tests", "ranges", "open_ranges"):
+        table[col] = table[col].astype("Int64")   # whole numbers, blank for stocks that were not analysed
+    table = table.sort_values(["rank", "asx_code"], na_position="last")
     return table[list(TABLE_COLUMNS)].rename(columns=TABLE_COLUMNS)
 
 
@@ -173,7 +280,9 @@ def volume_colours(shown: pd.DataFrame) -> list[str]:
 
 def range_chart(code: str, bars: pd.DataFrame, stock_ranges: pd.DataFrame,
                 view: str = "Daily", averages: tuple[int, ...] = (), style: str = "Candles",
-                volume_average: bool = False) -> go.Figure:
+                volume_average: bool = False, week52: dict | None = None,
+                fits: tuple[str, ...] = (), fit_labels: dict | None = None,
+                trades: pd.DataFrame | None = None) -> go.Figure:
     shown = candles(bars, view)
     fig = make_subplots(rows=3, cols=1, shared_xaxes=True, row_heights=[0.6, 0.2, 0.2], vertical_spacing=0.03)
     if style in ("Candles", "Both"):
@@ -192,6 +301,30 @@ def range_chart(code: str, bars: pd.DataFrame, stock_ranges: pd.DataFrame,
             x=bars["date"], y=sma(bars["close"].to_numpy(dtype=float), window), mode="lines",
             name=f"{window}-day average", line=dict(color=MOVING_AVERAGES[window], width=1.5),
         ))
+    if week52:
+        # The watchlist's 52-week window: the highest high and lowest low of the last 250 trading days
+        window_start = bars["date"].iloc[-watchlist.WINDOW:].iloc[0]
+        for level, name, color in ((week52["high"], "52-week high", "#d81b60"),
+                                   (week52["low"], "52-week low", "#3949ab")):
+            fig.add_trace(go.Scatter(
+                x=[window_start, bars["date"].iloc[-1]], y=[level, level], mode="lines", name=name,
+                line=dict(color=color, width=2, dash="dash"),
+                hovertemplate=f"{name} %{{y:.3f}}<extra></extra>",
+            ))
+    closes = bars["close"].to_numpy(dtype=float)
+    for label in fits:
+        # Best-fit line through the last N daily closes; its gradient gives that window's trend label
+        window = TREND_WINDOWS[label]
+        fit = best_fit(closes, window)
+        if fit is None:
+            continue
+        start, slope, change = fit
+        fig.add_trace(go.Scatter(
+            x=[bars["date"].iloc[-window], bars["date"].iloc[-1]], y=[start, start + slope * (window - 1)],
+            mode="lines", name=f"{label} best fit: {(fit_labels or {}).get(label, 'unlabelled')} ({change:+.1%})",
+            line=dict(color=FIT_COLORS[label], width=2.5, dash="dashdot"),
+            hovertemplate=f"{label} best fit %{{y:.3f}}<extra></extra>",
+        ))
     by_date = bars.set_index("date")
     marks = {k: ([], []) for k in ("Support touch", "Resistance touch", "Test", "Excused ex-dividend day", "Breakout")}
 
@@ -202,7 +335,7 @@ def range_chart(code: str, bars: pd.DataFrame, stock_ranges: pd.DataFrame,
             fig.add_trace(go.Scatter(
                 x=[start, end], y=[level, level], mode="lines", name=name, legendgroup=name,
                 showlegend=i == 0, line=dict(color=color, width=2),
-                hovertemplate=f"{name} %{{y:.3f}}<extra>range {r.range_no}</extra>",
+                hovertemplate=f"{name} %{{y:.3f}}<extra>{r.horizon} range {r.range_no}</extra>",
             ))
         fig.add_vline(x=pd.Timestamp(r.confirmation_date), line=dict(color="#1565c0", dash="dot", width=1))
         for d in _dates(r.support_touch_dates):
@@ -238,6 +371,24 @@ def range_chart(code: str, bars: pd.DataFrame, stock_ranges: pd.DataFrame,
     fig.add_trace(go.Scatter(
         x=[None], y=[None], mode="lines", name="Confirmation date", line=dict(color="#1565c0", dash="dot"),
     ))
+    if trades is not None and len(trades):
+        # Backtest trades at their fill prices, and each trade's stop level while it was open
+        fig.add_trace(go.Scatter(
+            x=pd.to_datetime(trades["entry_date"]), y=trades["entry_price"], mode="markers", name="Buy",
+            text=trades["trade_id"], hovertemplate="Buy %{y:.3f}<extra>%{text}</extra>",
+            marker=dict(symbol="arrow-up", color="#00897b", size=14, line=dict(color="#004d40", width=1)),
+        ))
+        fig.add_trace(go.Scatter(
+            x=pd.to_datetime(trades["exit_date"]), y=trades["exit_price"], mode="markers", name="Sell",
+            text=trades["exit_reason"], hovertemplate="Sell %{y:.3f}: %{text}<extra></extra>",
+            marker=dict(symbol="arrow-down", color="#6d4c41", size=14, line=dict(color="#3e2723", width=1)),
+        ))
+        for i, t in enumerate(trades.dropna(subset=["stop"]).itertuples()):
+            fig.add_trace(go.Scatter(
+                x=[pd.Timestamp(t.entry_date), pd.Timestamp(t.exit_date)], y=[t.stop, t.stop], mode="lines",
+                name="Stop", legendgroup="Stop", showlegend=i == 0, line=dict(color="#ff6f00", width=1.5, dash="dot"),
+                hovertemplate=f"Stop %{{y:.3f}}<extra>{t.trade_id}</extra>",
+            ))
 
     # Volume panel: each displayed period's summed volume, optional average line
     fig.add_trace(go.Bar(
@@ -276,23 +427,26 @@ def settings_panel(summary: dict):
     active = summary.get("settings", {})
     with st.expander("Detection settings and re-run"):
         st.caption(
-            f"Fixed Strict rules: at least {STRICT_MIN_TOUCHES} touches per side and at least "
-            f"{STRICT_MIN_SPAN_DAYS} trading days. Current results used: "
-            + ", ".join(f"{k} = {active.get(k)}" for k in NAMED_OPTIONS)
+            f"Fixed Strict rules: at least {STRICT_MIN_TOUCHES} touches per side, and the touches "
+            f"must span at least {STRICT_MIN_SPAN_DAYS} trading days (min_span_days can be raised). "
+            "Current results used: "
+            + ", ".join(f"{k} = {active.get(k)}" for k in (*NAMED_OPTIONS, *ADJUSTABLE_MINIMUMS))
         )
         defaults = load_defaults()
         values = {}
         cols = st.columns(3)
-        for i, name in enumerate(NAMED_OPTIONS):
+        for i, name in enumerate((*NAMED_OPTIONS, *ADJUSTABLE_MINIMUMS)):
             default = getattr(defaults, name)
             with cols[i % 3]:
                 if isinstance(default, int):
-                    values[name] = st.number_input(name, min_value=1, value=int(default), step=1,
+                    low, high = OPTION_BOUNDS.get(name, (1, None))
+                    values[name] = st.number_input(name, min_value=low, max_value=high, value=int(default), step=1,
                                                    help=OPTION_HELP[name], key=f"opt_{name}")
                 else:
                     values[name] = st.number_input(name, min_value=0.01, value=float(default), step=0.05,
                                                    help=OPTION_HELP[name], key=f"opt_{name}")
-        if st.button("Re-run analysis with these settings", key="rerun"):
+        if st.button("Re-run analysis with these settings", key="rerun", disabled=price_job_running(),
+                     help="Unavailable while prices are being updated"):
             try:
                 settings = from_options(values)
             except ValueError as err:
@@ -304,19 +458,28 @@ def settings_panel(summary: dict):
             st.rerun()
 
 
-def stock_detail(ranges: pd.DataFrame, table: pd.DataFrame, horizon: str, trend: str):
-    code = st.selectbox("Stock", table["Code"].tolist(), key="stock",
-                        format_func=lambda c: f"{c} - {load_names().get(c, '')}")
-    stock_ranges = ranges[(ranges["asx_code"] == code) & (ranges["horizon"] == horizon)]
-    if trend != "all":
-        stock_ranges = stock_ranges[stock_ranges["trend_at_confirmation"] == trend]
-    stock_chart(code, stock_ranges)
+def stock_detail(ranges: pd.DataFrame, table: pd.DataFrame, summary: dict):
+    codes = table["Code"].tolist()
+    # The first visit starts on the top-ranked row; after that the choice stays when the horizon changes
+    if "stock" not in st.session_state:
+        st.session_state["stock"] = codes[0]
+    code = st.selectbox("Stock", sorted(codes), key="stock", format_func=lambda c: f"{c} - {load_names().get(c, '')}",
+                        help="Any stock in the table above. Type a code or name to search.")
+    skipped = {s["asx_code"]: s["reason"] for s in summary["skipped_stocks"]}
+    if code in skipped:
+        st.caption(f"{code} was not analysed ({skipped[code]}), so it has no ranges or reliability score.")
+    elif table.loc[table["Code"] == code, "Reliability score"].isna().all():
+        st.caption(f"{code} has fewer than 2 tests on this horizon, so it has no reliability score.")
+    # The chart draws the stock's ranges on both horizons, whichever one the table is showing
+    stock_chart(code, ranges[ranges["asx_code"] == code], table_columns=["horizon", *RANGE_TABLE_COLUMNS])
 
 
-def stock_chart(code: str, stock_ranges: pd.DataFrame, prefix: str = "", table_columns=RANGE_TABLE_COLUMNS):
+def stock_chart(code: str, stock_ranges: pd.DataFrame, prefix: str = "", table_columns=RANGE_TABLE_COLUMNS,
+                trades: pd.DataFrame | None = None):
     """Chart controls, chart and range table for one stock.
 
-    `prefix` keeps each tab's widget keys apart; the screener uses none.
+    `prefix` keeps each tab's widget keys apart; the screener uses none. `trades`
+    adds the backtest's buy and sell markers.
     """
     bars = load_bars(code)
     if bars is None:
@@ -337,8 +500,30 @@ def stock_chart(code: str, stock_ranges: pd.DataFrame, prefix: str = "", table_c
             averages.append(window)
     volume_average = st.checkbox(f"Show {VOLUME_AVERAGE}-period average volume line", value=False,
                                  key=f"{prefix}vol_avg")
-    st.plotly_chart(range_chart(code, bars, stock_ranges, view, tuple(averages), style, volume_average),
+    o1, o2, o3 = st.columns(3)
+    week52 = None
+    if o1.checkbox("Show 52-week high and low", value=False, key=f"{prefix}wk52",
+                   help=f"Dashed lines at the highest high and lowest low of the last {watchlist.WINDOW} trading days."):
+        levels = watchlist.snapshot(bars)
+        week52 = {"high": levels["high_52w"], "low": levels["low_52w"]}
+    fits = tuple(
+        label for label, col in zip(TREND_WINDOWS, (o2, o3))
+        if col.checkbox(f"Show {label.replace(' months', '-month')} best-fit line", value=False,
+                        key=f"{prefix}fit{label.split()[0]}",
+                        help=f"Straight best-fit line through the last {TREND_WINDOWS[label]} daily closes. "
+                             f"Its gradient sets the {label} Trend label.")
+    )
+    # The legend shows the same label as the table's 6 / 12 months Trend columns
+    stats = load_price_stats(str(PRICES_DIR), _prices_stamp())
+    fit_labels = {label: stats[f"trend_{label.split()[0]}m"].get(code, "unlabelled") for label in fits}
+    st.plotly_chart(range_chart(code, bars, stock_ranges, view, tuple(averages), style, volume_average, week52, fits,
+                                fit_labels, trades),
                     width="stretch", key=f"{prefix}chart")
+    closes = bars["close"].to_numpy(dtype=float)
+    too_short = [label for label in fits if best_fit(closes, TREND_WINDOWS[label]) is None]
+    if too_short:
+        st.caption(f"Not enough history for the {' and '.join(too_short)} best-fit line "
+                   f"({len(closes)} trading days of prices).")
     st.caption(f"Volume is summed per displayed period; RSI ({RSI_PERIOD}) uses the displayed period's closes, "
                "so weekly, monthly and yearly RSI differ from daily RSI.")
     st.dataframe(stock_ranges[list(table_columns)], hide_index=True, width="stretch")
@@ -355,16 +540,21 @@ def screener(ranges: pd.DataFrame, scores: pd.DataFrame, summary: dict):
         st.warning("A return trigger from the Shape Brief fired: " +
                    ", ".join(k for k, v in triggers.items() if v and k != "any_fired"))
 
-    f1, f2, f3 = st.columns([2, 2, 1])
-    horizon = f1.selectbox("Horizon", ["short", "long"], format_func=HORIZON_LABELS.get, key="horizon")
-    trend = f2.selectbox("Trend at confirmation", list(TREND_FILTERS), key="trend")
-    show_all = f3.checkbox("Show insufficient evidence", value=False, key="show_all")
+    horizon = st.columns([2, 3])[0].selectbox("Horizon", ["short", "long"], format_func=horizon_labels(summary).get,
+                                              key="horizon")
 
-    table = screener_table(ranges, scores, horizon, trend, show_all)
+    table = screener_table(ranges, scores, horizon)
     st.caption(
-        "Reliability score = Wilson lower bound (z = 1.645, the lower end of a two-sided 90% interval) "
-        "of the pooled post-confirmation hold rate. Ties break on time in range, then number of ranges. "
-        "Fewer than 2 tests = insufficient evidence."
+        "Every stock with a price file is listed. Reliability score = Wilson lower bound (z = 1.645, the lower end "
+        "of a two-sided 90% interval) of the pooled post-confirmation hold rate. Ties break on time in range, then "
+        "number of ranges. Fewer than 2 tests = insufficient evidence: ranked last, with no score. Stocks with under "
+        f"{pipeline.MIN_HISTORY_DAYS} trading days of history were not analysed, so their statistics are blank. "
+        f"The 52-week high and low are from the last {watchlist.WINDOW} trading days. The 6 and 12 month trends come "
+        f"from the gradient of a best-fit line through the last {TREND_WINDOWS['6 months']} and "
+        f"{TREND_WINDOWS['12 months']} daily closes: sideways when the line moves less than "
+        f"{TREND_FLAT_BAND:.0%} of the average price across the window, otherwise an uptrend or downtrend graded "
+        "slight, moderate or high by which third of the stocks trending that way (by size of move) it falls in. "
+        "Stocks with less history than the window are unlabelled. Current Trend is the 20/50/200-day order."
     )
     st.dataframe(
         table, hide_index=True, width="stretch",
@@ -374,25 +564,35 @@ def screener(ranges: pd.DataFrame, scores: pd.DataFrame, summary: dict):
             "Time in range": st.column_config.NumberColumn(format="percent"),
             "Latest support": st.column_config.NumberColumn(format="%.3f"),
             "Latest resistance": st.column_config.NumberColumn(format="%.3f"),
+            "52-week high": st.column_config.NumberColumn(format="%.3f"),
+            "52-week low": st.column_config.NumberColumn(format="%.3f"),
         },
     )
     if table.empty:
-        st.info("No stocks match these filters.")
+        st.info("No price files found, so there are no stocks to list.")
     else:
-        stock_detail(ranges, table, horizon, trend)
+        stock_detail(ranges, table, summary)
     with st.expander("Skipped stocks and data coverage"):
         st.write(f"Data coverage: {summary['data_coverage']:.1%} of the universe.")
         st.dataframe(pd.DataFrame(summary["skipped_stocks"]), hide_index=True, width="stretch")
     settings_panel(summary)
 
 
-def intact_ranges(ranges: pd.DataFrame, scores: pd.DataFrame, stocks: pd.DataFrame,
-                  recent_days: int | None) -> pd.DataFrame:
-    """Ranges still open, with each company's record over all its ranges on that horizon."""
-    table = ranges[ranges["status"] == "open"].copy()
-    table["days_since"] = table["active_days"] - 1
+def detected_ranges(ranges: pd.DataFrame, scores: pd.DataFrame, stocks: pd.DataFrame,
+                    recent_days: int | None, broken_days: int | None = None) -> pd.DataFrame:
+    """Ranges still open, plus those that broke out within `broken_days`, with each
+    company's record over all its ranges on that horizon.
+
+    `ranges` carries the watchlist.range_ages columns; both windows count trading
+    days back from the stock's last bar.
+    """
+    keep = ranges["status"] == "open"
+    if broken_days is not None:
+        keep |= ranges["end_days_ago"] < broken_days
+    table = ranges[keep]
     if recent_days is not None:
-        table = table[table["days_since"] < recent_days]
+        table = table[table["conf_days_ago"] < recent_days]
+    table = table.assign(days_since=table["conf_days_ago"].astype("Int64"), status=table["status"].map(RANGE_STATUS))
     record = scores.loc[scores["trend_filter"] == "all", ["asx_code", "horizon", "score", "hold_rate", "tests", "ranges"]]
     record = record.rename(columns={"score": "stock_score", "hold_rate": "stock_hold_rate",
                                     "tests": "stock_tests", "ranges": "stock_ranges"})
@@ -430,12 +630,13 @@ def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame):
     as_of = stocks["price_date"].max()
     older = int((stocks["price_date"] < as_of).sum())
     st.subheader(f"Prices as of {as_of}")
-    st.caption("From the cached prices; nothing is downloaded."
+    st.caption("From the downloaded prices; Update prices at the top fetches the latest."
                + (f" {older} stock(s) have older last prices." if older else ""))
 
     names = load_names()
     stocks = stocks.assign(company_name=stocks["asx_code"].map(names),
                            in_index=stocks["asx_code"].map(load_in_index()))
+    aged = load_range_ages(ranges, str(PRICES_DIR), _prices_stamp())
     pct = st.column_config.NumberColumn(format="percent")
     price = st.column_config.NumberColumn(format="%.3f")
 
@@ -454,20 +655,49 @@ def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame):
                         NEAR_LOW_COLUMNS, "wl_near_low",
                         {"From low": pct, "Last close": price, "52-week low": price})
     with st.expander("Trend Alerts", expanded=True):
-        alert_days = st.columns([2, 3])[0].slider("Trend alerts: entered within the last N trading days", 1,
+        trend_days = st.columns([2, 3])[0].slider("Trend alerts: trend changed from N trading days ago", 1,
+                                                  watchlist.TREND_CHANGE_MAX, WATCHLIST_TREND_DAYS,
+                                                  key="wl_trend_days")
+        changed = watchlist.trend_changes(load_trend_history(str(PRICES_DIR), _prices_stamp()), trend_days)
+        changed = changed.merge(stocks[["asx_code", "company_name", "last_close"]], on="asx_code", how="left")
+        ago = f"{trend_days} trading {'day' if trend_days == 1 else 'days'} ago"
+        st.caption("Stocks whose Current Trend (the 20/50/200-day order) is different now from "
+                   f"{ago}, including moves to or from sideways.")
+        watch_table(f"stocks whose trend changed from {ago}",
+                    changed.sort_values(["trend_now", "asx_code"]),
+                    {"asx_code": "Code", "company_name": "Company", "trend_then": f"Trend {ago}",
+                     "trend_now": "Current Trend", "last_close": "Last close"},
+                    "wl_trend_changes", {"Last close": price})
+    # The panel that used to be called Trend Alerts: stocks that moved into an uptrend or downtrend,
+    # with the range most relevant to each (its table and slider keep the wl_alerts / wl_alert_days keys)
+    with st.expander("Range Alerts", expanded=True):
+        alert_days = st.columns([2, 3])[0].slider("Range alerts: trend entered within the last N trading days", 1,
                                                   watchlist.ALERT_WINDOW, WATCHLIST_ALERT_DAYS, key="wl_alert_days")
-        alerts = stocks[stocks["days_ago"] < alert_days]
+        alerts = watchlist.alert_ranges(stocks[stocks["days_ago"] < alert_days], aged)
+        st.caption(f"Range columns: the stock's breakout within {watchlist.NEAR_BREAKOUT} trading days either side "
+                   "of the trend entry (Breakout near entry), otherwise its latest open range, otherwise its "
+                   "latest breakout. Blank when the stock has no confirmed range.")
         watch_table("stocks moved into an uptrend or downtrend",
-                    alerts.assign(days_ago=alerts["days_ago"].astype(int)).sort_values(["days_ago", "asx_code"]),
-                    ALERT_COLUMNS, "wl_alerts", {"Last close": price})
+                    alerts.assign(days_ago=alerts["days_ago"].astype(int),
+                                  range_status=alerts["range_status"].map(RANGE_STATUS),
+                                  breakout_near_entry=alerts["breakout_near_entry"].str.capitalize())
+                    .sort_values(["days_ago", "asx_code"]),
+                    ALERT_COLUMNS, "wl_alerts", {"Last close": price, "Support": price, "Resistance": price})
     with st.expander("Current Detected Ranges", expanded=True):
         c1, c2, _ = st.columns([2, 2, 3])
         recent_only = c1.toggle("Recently confirmed only", value=False, key="wl_recent",
-                                help="Only intact ranges confirmed within the set number of trading days.")
+                                help="Only ranges confirmed within the set number of trading days.")
         recent_days = c2.number_input("Confirmed within (trading days)", min_value=1, value=WATCHLIST_RECENT_DAYS,
                                       step=5, key="wl_recent_days", disabled=not recent_only)
-        watch_table("confirmed ranges not yet broken out",
-                    intact_ranges(ranges, scores, stocks, recent_days if recent_only else None),
+        b1, b2, _ = st.columns([2, 2, 3])
+        with_broken = b1.toggle("Include recent breakouts", value=False, key="wl_broken",
+                                help="Also list ranges that broke out within the set number of trading days.")
+        broken_days = b2.number_input("Broke out within (trading days)", min_value=1, value=WATCHLIST_BROKEN_DAYS,
+                                      step=5, key="wl_broken_days", disabled=not with_broken)
+        watch_table("confirmed ranges not yet broken out" + (
+                        f", or broken out within the last {broken_days} trading days" if with_broken else ""),
+                    detected_ranges(aged, scores, stocks, recent_days if recent_only else None,
+                                    broken_days if with_broken else None),
                     INTACT_COLUMNS, "wl_intact",
                     {"Support": price, "Resistance": price, "Position in range": pct,
                      "Reliability score": st.column_config.NumberColumn(format="%.3f"), "Hold rate": pct})
@@ -480,13 +710,344 @@ def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame):
     stock_chart(code, ranges[ranges["asx_code"] == code], prefix="wl_", table_columns=["horizon", *RANGE_TABLE_COLUMNS])
 
 
+def _strategy_state(strategy) -> dict:
+    """One strategy's settings, switched-off stocks, unticked trades and filter ticks.
+
+    Kept outside the widgets because Streamlit forgets the widgets of a strategy that
+    is not on screen; this keeps them across picker changes and lets the comparison
+    table read every strategy's ticks. Unticked trades belong to the settings they
+    were ticked under (`ticks_for`), so new settings start with every trade ticked.
+    """
+    states = st.session_state.setdefault("bt_state", {})
+    if strategy.key not in states:
+        states[strategy.key] = {"params": strategy.defaults(), "off": set(), "unticked": set(), "ticks_for": None,
+                                "filters": {f.column: set(f.values) for f in strategy.filters}}
+    return states[strategy.key]
+
+
+def _signature(strategy, params: dict) -> tuple:
+    return tuple((s.key, params.get(s.key, s.default)) for s in strategy.all_settings)
+
+
+def _seed(key: str, value):
+    """A widget that was not on screen last run starts from the kept value."""
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+
+def _counted(strategy, trades: pd.DataFrame, state: dict) -> pd.Series:
+    current = state["ticks_for"] == _signature(strategy, state["params"])
+    return select(trades, state["off"], state["unticked"] if current else (), state["filters"])
+
+
+def _figure_config(columns: dict) -> dict:
+    return {label: st.column_config.NumberColumn(format=FIGURE_FORMATS[name])
+            for name, label in columns.items() if name in FIGURE_FORMATS}
+
+
+def _show(value: float, kind: str) -> str:
+    if pd.isna(value):
+        return "-"
+    return f"{'-' if value < 0 else ''}${abs(value):,.2f}" if kind == "dollar" else f"{value:.1%}"
+
+
+def _setting_widgets(strategy, settings, state: dict):
+    for s, col in zip(settings, st.columns(max(len(settings), 3))):
+        key = f"bt_{strategy.key}_{s.key}"
+        _seed(key, state["params"].get(s.key, s.default))
+        if s.options:
+            state["params"][s.key] = col.selectbox(s.label, s.options, key=key, help=s.help)
+        elif s.default is None:   # empty means off
+            state["params"][s.key] = col.number_input(s.label, min_value=s.min_value, max_value=s.max_value,
+                                                      value=None, step=s.step, key=key, help=s.help,
+                                                      placeholder="Off")
+        else:
+            state["params"][s.key] = col.number_input(s.label, min_value=s.min_value, max_value=s.max_value,
+                                                      step=s.step, key=key, help=s.help)
+
+
+def strategy_settings(strategy, state: dict):
+    """The strategy's declared settings, the shared profit and loss exits, and its filter tick boxes."""
+    if strategy.settings:
+        _setting_widgets(strategy, strategy.settings, state)
+    st.caption("Profit and loss exits, on top of the strategy's own exit (empty means off). A position sells "
+               "during the day at the level, or at the open when the price gaps past it; when one day reaches "
+               "both, the stop-loss is taken; on the entry day only the stop-loss can trigger.")
+    _setting_widgets(strategy, EXIT_SETTINGS, state)
+    for f in strategy.filters:
+        st.caption(f"{f.label}: trades count only when their value is ticked")
+        ticked = set()
+        for value, col in zip(f.values, st.columns(len(f.values))):
+            key = f"bt_{strategy.key}_{f.column}_{value}"
+            _seed(key, value in state["filters"][f.column])
+            if col.checkbox(value, key=key):
+                ticked.add(value)
+        state["filters"][f.column] = ticked
+
+
+def stock_panels(strategy, trades: pd.DataFrame, state: dict, amount: float, cost: float):
+    """One collapsed panel per stock with trades: a switch for the stock and a tick box per trade."""
+    names = load_names()
+    tag = hashlib.md5(repr(state["ticks_for"]).encode()).hexdigest()[:8]   # new settings, new tick tables
+    shown = trades.assign(net=net_profit(trades["entry_price"], trades["exit_price"], amount, cost))
+    columns = {**TRADE_TABLE_COLUMNS, **dict(strategy.columns)}
+    off, unticked = set(), set()
+    for code, group in shown.groupby("asx_code", sort=True):
+        # Fixed label, so an opened panel stays open while its figures change
+        with st.expander(f"{code} - {names.get(code, '')}", expanded=False):
+            on_key = f"bt_{strategy.key}_on_{code}"
+            _seed(on_key, code not in state["off"])
+            if not st.toggle("Include this stock", key=on_key):
+                off.add(code)
+            table = group[list(columns)].rename(columns=columns)
+            table.insert(0, "Use", ~group["trade_id"].isin(state["unticked"]).to_numpy())
+            edited = st.data_editor(
+                table, key=f"bt_{strategy.key}_ed_{code}_{tag}", hide_index=True, width="stretch",
+                disabled=list(table.columns[1:]),
+                column_config={"Use": st.column_config.CheckboxColumn(help="Untick to leave this trade out"),
+                               "Entry price": st.column_config.NumberColumn(format="%.3f"),
+                               "Exit price": st.column_config.NumberColumn(format="%.3f"),
+                               "Net profit ($)": st.column_config.NumberColumn(format="dollar")},
+            )
+            unticked |= set(group["trade_id"][~edited["Use"].to_numpy(dtype=bool)])
+    state["off"], state["unticked"] = off, unticked
+
+
+def backtest_summary(strategy, trades: pd.DataFrame, holdings: pd.DataFrame, counted: pd.Series,
+                     amount: float, cost: float):
+    figures = summarise(trades, holdings, counted, amount, cost)
+    row1, row2 = st.columns(5), st.columns(5)
+    row1[0].metric("Net profit", _show(figures["net"], "dollar"))
+    row1[1].metric("Trades", figures["trades"])
+    row1[2].metric("Win rate", _show(figures["win_rate"], "percent"))
+    row1[3].metric("Average return per trade", _show(figures["avg_return"], "percent"))
+    row1[4].metric("Total return", _show(figures["total_return"], "percent"))
+    row2[0].metric("Max drawdown", _show(figures["max_drawdown"], "dollar"))
+    row2[1].metric("Time in market", _show(figures["time_in_market"], "percent"))
+    row2[2].metric("Buy-and-hold net profit", _show(figures["hold_net"], "dollar"))
+    row2[3].metric("Buy-and-hold average return", _show(figures["hold_return"], "percent"))
+    for column, heading in strategy.splits:
+        st.markdown(f"**By {heading.lower()}**")
+        labels = {"value": heading, **FIGURES}
+        st.dataframe(split_table(trades, holdings, counted, amount, cost, column).rename(columns=labels),
+                     hide_index=True, width="stretch", key=f"bt_{strategy.key}_split_{column}",
+                     column_config=_figure_config(FIGURES))
+
+
+PERFORMER_COLUMNS = {"asx_code": "Code", "company_name": "Company", "trades": "Trades", "net": "Net profit ($)",
+                     "win_rate": "Win rate", "avg_return": "Average return per trade"}
+
+
+def top_and_worst(trades: pd.DataFrame, counted: pd.Series, amount: float, cost: float, key: str):
+    """The best and worst stocks by net profit over their counted trades, in a collapsed panel."""
+    with st.expander("Top and worst performers", expanded=False):
+        n = st.slider("Stocks in each list", min_value=1, max_value=20, value=5, key="bt_top_n")
+        table = stock_table(trades, counted, amount, cost)
+        if table.empty:
+            st.info("No trades count with these settings.")
+            return
+        st.caption(f"Each stock's net profit over its counted trades, so the lists follow the switches, ticks, "
+                   f"filters and exits above. {len(table)} stocks have counted trades"
+                   + ("; with fewer than twice the list length, a stock can appear in both." if len(table) < 2 * n
+                      else "."))
+        table = table.assign(company_name=table["asx_code"].map(load_names()))[list(PERFORMER_COLUMNS)]
+        config = {"Net profit ($)": st.column_config.NumberColumn(format="dollar"),
+                  "Win rate": st.column_config.NumberColumn(format="percent"),
+                  "Average return per trade": st.column_config.NumberColumn(format="percent")}
+        best, worst = st.columns(2)
+        best.markdown(f"**Top {n}**")
+        best.dataframe(table.head(n).rename(columns=PERFORMER_COLUMNS), hide_index=True, width="stretch",
+                       key=f"{key}_top", column_config=config)
+        worst.markdown(f"**Worst {n}**")
+        lowest = table.sort_values(["net", "asx_code"]).head(n)   # worst first; ties in code order
+        worst.dataframe(lowest.rename(columns=PERFORMER_COLUMNS), hide_index=True,
+                        width="stretch", key=f"{key}_worst", column_config=config)
+
+
+def days_held_histogram(trades: pd.DataFrame, counted: pd.Series, amount: float, cost: float, key: str):
+    """Days held by winning and losing trades side by side, with the win rate in each bin."""
+    t = trades[counted]
+    if t.empty:
+        st.info("No trades count with these settings.")
+        return
+    step = days_held_step(t["days_held"].max())
+    net = pd.Series(net_profit(t["entry_price"], t["exit_price"], amount, cost), index=t.index)
+    fig = go.Figure()
+    for name, mask, color in (("Winners", net > 0, "#2e7d32"), ("Losers", net <= 0, "#c62828")):
+        days = t.loc[mask, "days_held"]
+        fig.add_trace(go.Histogram(
+            x=days, name=f"{name} ({len(days)}, median {days.median():.0f} days)" if len(days) else name,
+            xbins={"start": 0, "end": int(-(-t["days_held"].max() // step) * step), "size": step},
+            marker_color=color, opacity=0.65,
+            hovertemplate="%{x} days: %{y} trades<extra>" + name + "</extra>"))
+    fig.update_layout(barmode="overlay", height=340, margin={"l": 40, "r": 10, "t": 10, "b": 40},
+                      xaxis_title="Trading days held", yaxis_title="Trades", legend={"orientation": "h", "y": 1.12})
+    st.plotly_chart(fig, width="stretch", key=f"{key}_chart")
+    table = days_held_table(trades, counted, amount, cost, step)
+    table.insert(0, "Days held", [f"{lo + 1} to {hi}" for lo, hi in zip(table["low"], table["high"])])
+    table = table.drop(columns=["low", "high"]).rename(columns={
+        "trades": "Trades", "winners": "Winners", "losers": "Losers", "win_rate": "Win rate",
+        "avg_return": "Average return per trade"})
+    st.dataframe(table, hide_index=True, width="stretch", key=f"{key}_table",
+                 column_config={"Win rate": st.column_config.NumberColumn(format="percent"),
+                                "Average return per trade": st.column_config.NumberColumn(format="percent")})
+
+
+@st.fragment
+def strategy_backtest(ranges: pd.DataFrame):
+    """Every registered strategy, compared, with one opened for its settings, trades and chart.
+
+    Runs as a fragment, so a tick or switch reruns only this tab.
+    """
+    st.caption("Simulated from the downloaded prices and the current results. Every trade invests the same "
+               "amount, with no compounding, and pays the cost on the buy and on the sell.")
+    c1, c2, _ = st.columns([2, 2, 3])
+    amount = c1.number_input("Amount per trade ($)", min_value=100, max_value=10_000_000, value=BACKTEST_AMOUNT,
+                             step=1000, key="bt_amount")
+    cost = c2.number_input("Cost per side (%)", min_value=0.0, max_value=5.0, value=BACKTEST_COST, step=0.05,
+                           key="bt_cost", help="Brokerage plus spread and slippage, on each buy and each sell.") / 100
+    st.subheader("Comparison")
+    st.caption("Each row uses that strategy's ticked trades and switched-on stocks.")
+    comparison = st.container()
+
+    key = st.radio("Strategy", list(REGISTRY), format_func=lambda k: REGISTRY[k].name, horizontal=True,
+                   key="bt_strategy")
+    strategy = REGISTRY[key]
+    state = _strategy_state(strategy)
+    st.caption(strategy.description)
+    strategy_settings(strategy, state)
+    signature = _signature(strategy, state["params"])
+    if state["ticks_for"] != signature:
+        state["unticked"], state["ticks_for"] = set(), signature
+    trades, holdings = load_trades(key, signature, str(PRICES_DIR), str(RESULTS_DIR), _backtest_stamps())
+    trades = trades.sort_values(["asx_code", "entry_date", "group"], kind="stable")   # each stock's trades in date order
+    summary_area = st.container()   # filled after the panels are read, so it shows their ticks
+    performers_area = st.container()
+
+    st.subheader("Trades by stock")
+    st.caption(f"{trades['asx_code'].nunique()} stocks, {len(trades)} trades. Switch a stock off or untick a trade "
+               "to leave it out of every figure and the comparison table. Trades outside the ticked filters stay "
+               "listed but do not count.")
+    stock_panels(strategy, trades, state, amount, cost)
+
+    with summary_area:
+        backtest_summary(strategy, trades, holdings, _counted(strategy, trades, state), amount, cost)
+    with performers_area:
+        top_and_worst(trades, _counted(strategy, trades, state), amount, cost, f"bt_{key}_performers")
+    rows = []
+    for s in REGISTRY.values():
+        s_state = _strategy_state(s)
+        s_trades, s_holdings = load_trades(s.key, _signature(s, s_state["params"]), str(PRICES_DIR),
+                                           str(RESULTS_DIR), _backtest_stamps())
+        figures = summarise(s_trades, s_holdings, _counted(s, s_trades, s_state), amount, cost)
+        rows.append({"Strategy": s.name, **{FIGURES[k]: v for k, v in figures.items()}})
+    comparison.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", key="bt_comparison",
+                         column_config=_figure_config(FIGURES))
+
+    st.subheader("Days held: winners and losers")
+    st.caption("A winner has net profit above zero. Trades still open count at their last close, so their days "
+               "held are cut short. How long a trade lasted is only known once it ends, so this describes the "
+               "exit rule's results rather than a signal available at entry.")
+    days_held_histogram(trades, _counted(strategy, trades, state), amount, cost, f"bt_{key}_days")
+
+    st.subheader("Chart")
+    codes = sorted(trades["asx_code"].unique())
+    if not codes:
+        st.info("No trades with these settings.")
+        return
+    names = load_names()
+    code = st.selectbox("Stock", codes, format_func=lambda c: f"{c} - {names.get(c, '')}", key=f"bt_{key}_stock")
+    stock_chart(code, ranges[ranges["asx_code"] == code], prefix="bt_", table_columns=["horizon", *RANGE_TABLE_COLUMNS],
+                trades=trades[trades["asx_code"] == code])
+
+
+@st.cache_data(show_spinner=False)
+def load_latest_price_date(prices_dir: str, stamp: float) -> str | None:
+    return download.latest_price_date(prices_dir)
+
+
+def price_job() -> tuple[download.Job | None, bool]:
+    """The current or last download/analysis job, and whether it is still running.
+
+    The job runs in its own thread, so clicks and reruns on the page cannot interrupt it.
+    When it has finished well, the caches are cleared once so every tab reads the new files.
+    """
+    job = download.current_job()
+    # After any finished job, so nothing cached while prices were being swapped (or put back) survives
+    if job is not None and job.done and not job.caches_cleared:
+        job.caches_cleared = True
+        st.cache_data.clear()
+    return job, job is not None and not job.done
+
+
+def price_job_running() -> bool:
+    job = download.current_job()
+    return job is not None and not job.done
+
+
+def start_price_job(kind: str):
+    """Start a background job and remember that this browser session started it."""
+    job = download.start(kind, PRICES_DIR, RESULTS_DIR)
+    st.session_state.setdefault("price_jobs", set()).add(job.id)
+    st.rerun()
+
+
+@st.fragment(run_every=1.0)
+def price_job_progress(note: str):
+    """Progress of the running job, refreshed every second; reruns the page when it finishes."""
+    job = download.current_job()
+    if job is None:
+        return
+    if job.done:
+        st.rerun()
+    st.progress(job.share, text=f"{job.text}. {note}")
+
+
+def show_job_outcome(job: download.Job | None):
+    """The result of the last job this browser session started; it stays until the next one."""
+    if job is not None and job.done and job.id in st.session_state.get("price_jobs", ()):
+        (st.success if job.outcome.ok else st.error)(job.outcome.message)
+
+
+def first_run(job: download.Job | None, running: bool):
+    """No results yet: offer to download prices, or to analyse prices that are already here."""
+    if running:
+        price_job_progress("This page shows the tabs when it is done.")
+        return
+    show_job_outcome(job)
+    if any(PRICES_DIR.glob("*.csv")):
+        st.info("Prices are here but have not been analysed yet.")
+        if st.button("Analyse prices", key="download_prices", type="primary"):
+            start_price_job("analyse")
+    else:
+        st.info("No prices yet. Download prices fetches five years of daily prices for every stock in the "
+                "ASX 300 list from Yahoo Finance and then analyses them. It takes about two minutes.")
+        if st.button("Download prices", key="download_prices", type="primary"):
+            start_price_job("update")
+
+
+def price_bar(job: download.Job | None, running: bool):
+    """The latest price date and the Update prices button, above the tabs."""
+    if running:
+        price_job_progress("You can keep using the tabs; this page refreshes when it is done.")
+    else:
+        show_job_outcome(job)
+    left, right = st.columns([5, 1])
+    left.caption(f"Prices up to {load_latest_price_date(str(PRICES_DIR), _prices_stamp()) or 'unknown'}")
+    if right.button("Update prices", key="update_prices", disabled=running,
+                    help="Download the latest prices from Yahoo Finance and analyse them again (about two minutes)"):
+        start_price_job("update")
+
+
 def main():
     st.set_page_config(page_title="ASX Range Scanner", layout="wide")
     st.title("ASX 300 range scanner")
+    job, running = price_job()
     summary_path = RESULTS_DIR / "run_summary.json"
     if not summary_path.exists():
-        st.warning("No results yet. Run `python -m rangescan run` from the project folder, then reload.")
+        first_run(job, running)
         return
+    price_bar(job, running)
     ranges, scores, summary = load_results(str(RESULTS_DIR), _stamp(summary_path))
     screener_tab, watchlist_tab, backtest_tab = st.tabs(["Research screener", "Live watchlist", "Strategy backtest"])
     with screener_tab:
@@ -494,8 +1055,7 @@ def main():
     with watchlist_tab:
         live_watchlist(ranges, scores)
     with backtest_tab:
-        st.info("Strategy backtest: coming in a later slice. It will simulate buying near support and "
-                "selling near resistance after confirmation, with stops and trading costs.")
+        strategy_backtest(ranges)
 
 
 main()

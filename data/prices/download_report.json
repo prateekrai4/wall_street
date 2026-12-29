@@ -1,8 +1,8 @@
 {
-  "run_timestamp_utc": "2026-12-27T06:31:26Z",
-  "yfinance_version": "1.2.0",
-  "pandas_version": "2.3.3",
-  "python_version": "3.9.6",
+  "run_timestamp_utc": "2026-12-29T06:40:12Z",
+  "yfinance_version": "1.9.0",
+  "pandas_version": "3.1.2",
+  "python_version": "3.13.13",
   "parameters": {
     "period": "5y",
     "interval": "1d",
@@ -12,7 +12,7 @@
     "threads_batch": true,
     "batch_size": 50,
     "retry": "individual, threads=False, sleeps [3, 6]s",
-    "tz_cache_location": "/private/tmp/claude-501/-Users-prateekrai-Developer-Github-BCG-project-share/7ce497ea-43ee-4d54-8192-49955e653404/scratchpad/yf_cache",
+    "tz_cache_location": "/private/tmp/claude-501/-Users-prateekrai-Developer-Github-BCG-project-share/b48feef1-2b8e-4446-9a0f-75118b19d081/scratchpad/refresh/yf_cache",
     "row_filter": "dropped rows where Open/High/Low/Close/Adj Close/Volume are all NaN (kept if a dividend/split falls on that date)",
     "price_note": "Close/Open/High/Low are Yahoo split-adjusted but not dividend-adjusted (auto_adjust=False); Adj Close is dividend+split adjusted"
   },
@@ -28,7 +28,7 @@
     "not_current_requested": 34,
     "not_current_succeeded": 28
   },
-  "wall_clock_seconds": 74.6,
+  "wall_clock_seconds": 75.2,
   "symbols_with_no_data": [
     {
       "asx_code": "ASK",
@@ -5527,5 +5527,13 @@
     "corporate_action_factors": "Yahoo 'Stock Splits' includes consolidations and capital-return factors, e.g. SUN 0.8511 (2025-02-17), ELV 1/150 (2025-09-12), AMC 1/5 (2026-01-13), PDI 1/5 (2026-08-26), CMW 1/5 (2026-11-19), ZIP 1/5 (2026-11-23). OHLC in the files are already back-adjusted by these factors.",
     "spike_and_revert_candidates": "Moves >40% immediately followed by >25% reversal (possible bad bars, check before use): 4DX 2025-09-08 (+49.5% then -27.5%), IMM 2026-03-13 (-88.6% then +35.6%), IPX 2023-06-14 (+69.5% then -32.9%), LOT 2026-07-27 (-43.2% then +26.0%, right after a 27-day zero-volume run). Other >40% moves listed under anomalies_by_code are mostly small-cap news/takeover events (e.g. WA1 +418% 2022-10-26, DTR +200% 2025-05-02).",
     "code_history": "SKG.AX carries the former ASK history (from 2023-08-01). ELV, SGH, DNL and AOV have full 5-year history on Yahoo despite earlier code changes. CCL.AX is Cuscal from its 2024-11-25 listing (no Coca-Cola Amatil data). MFG/BJY history before 2026-11-03 is missing."
-  }
+  },
+  "previous_run": {
+    "run_timestamp_utc": "2026-12-27T06:31:26Z",
+    "yfinance_version": "1.2.0",
+    "pandas_version": "2.3.3",
+    "python_version": "3.9.6",
+    "wall_clock_seconds": 74.6
+  },
+  "refresh_note": "Full re-download of the same 324 symbols with the same parameters, replacing every price file. Same 6 symbols returned no data. Newest bar 2026-12-29; the 5-year window start moved from 2021-12-24 to 2021-12-29. QRI's 2026-12-21 Close was corrected by Yahoo (1.6084 above that day's High of 1.5, now 1.485). No other past values changed."
 }

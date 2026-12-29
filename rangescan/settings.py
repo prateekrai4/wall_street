@@ -1,6 +1,6 @@
 """Detection settings.
 
-The Strict minimums (3 touches per side, 40 trading days) are fixed and can
+The Strict minimums (3 touches per side, 20 trading days) are fixed and can
 only be raised. The other detection settings are named options; their
 defaults come from the calibration study when it has been run, otherwise from
 the provisional values below.
@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 
 STRICT_MIN_TOUCHES = 3
-STRICT_MIN_SPAN_DAYS = 40
+STRICT_MIN_SPAN_DAYS = 20
 
 # Horizon definitions: span (trading days) between the first and last
 # confirming touch.
@@ -30,6 +30,9 @@ NAMED_OPTIONS = (
     "reset_atr",
     "min_width_atr",
 )
+
+# Strict minimums the app lets the user raise. Calibration does not tune them.
+ADJUSTABLE_MINIMUMS = ("min_span_days",)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CALIBRATED_SETTINGS_PATH = PROJECT_ROOT / "results" / "calibration" / "chosen_settings.json"

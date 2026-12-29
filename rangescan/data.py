@@ -1,4 +1,4 @@
-"""Loading the universe and cached daily prices (read-only)."""
+"""Loading the universe and the downloaded daily prices (rangescan.download writes them)."""
 
 from __future__ import annotations
 

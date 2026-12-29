@@ -332,7 +332,6 @@ DPM,2026-10-01,zero_volume_run,removed as non-trading days,1 bar(s) to 2026-10-0
 DRO,2023-02-02,zero_volume_run,removed as non-trading days,2 bar(s) to 2023-02-03
 DRO,2024-04-18,zero_volume_run,removed as non-trading days,2 bar(s) to 2024-04-19
 DRO,2024-07-31,zero_volume_run,removed as non-trading days,1 bar(s) to 2024-07-31
-DTR,2021-12-24,zero_volume_run,removed as non-trading days,1 bar(s) to 2021-12-24
 DTR,2022-01-11,zero_volume_run,removed as non-trading days,2 bar(s) to 2022-01-12
 DTR,2022-01-18,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-01-18
 DTR,2022-02-03,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-02-03
@@ -460,7 +459,6 @@ EIQ,2025-05-20,zero_volume_run,removed as non-trading days,1 bar(s) to 2025-05-2
 EIQ,2026-06-29,zero_volume_run,removed as non-trading days,2 bar(s) to 2026-06-30
 EIQ,2026-09-07,zero_volume_run,removed as non-trading days,2 bar(s) to 2026-09-08
 ELD,2024-11-18,zero_volume_run,removed as non-trading days,1 bar(s) to 2024-11-18
-ELS,2021-12-24,zero_volume_run,removed as non-trading days,1 bar(s) to 2021-12-24
 ELS,2022-01-04,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-01-04
 ELS,2022-01-11,zero_volume_run,removed as non-trading days,2 bar(s) to 2022-01-12
 ELS,2022-03-07,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-03-07
@@ -920,7 +918,7 @@ NWH,2023-08-30,zero_volume_run,removed as non-trading days,2 bar(s) to 2023-08-3
 NWH,2025-02-20,zero_volume_run,removed as non-trading days,7 bar(s) to 2025-02-28
 NWH,2025-05-14,zero_volume_run,removed as non-trading days,1 bar(s) to 2025-05-14
 NWL,2023-11-15,zero_volume_run,removed as non-trading days,1 bar(s) to 2023-11-15
-NXG,2021-12-24,zero_volume_run,removed as non-trading days,2 bar(s) to 2021-12-29
+NXG,2021-12-29,zero_volume_run,removed as non-trading days,1 bar(s) to 2021-12-29
 NXG,2022-01-10,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-01-10
 NXG,2022-01-12,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-01-12
 NXG,2022-02-07,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-02-07
@@ -1030,7 +1028,6 @@ QAN,2024-11-15,price_outside_high_low,clamped high/low to open and close,open 8.
 QBE,2023-11-15,zero_volume_run,removed as non-trading days,1 bar(s) to 2023-11-15
 QRI,2023-12-06,zero_volume_run,removed as non-trading days,2 bar(s) to 2023-12-07
 QRI,2024-06-27,zero_volume_run,removed as non-trading days,1 bar(s) to 2024-06-27
-QRI,2026-12-21,price_outside_high_low,clamped high/low to open and close,open 1.5000 high 1.5000 low 1.4450 close 1.6084
 REA,2024-02-12,zero_volume_run,removed as non-trading days,1 bar(s) to 2024-02-12
 REH,2023-11-15,zero_volume_run,removed as non-trading days,1 bar(s) to 2023-11-15
 RIC,2025-05-12,zero_volume_run,removed as non-trading days,1 bar(s) to 2025-05-12
@@ -1066,7 +1063,6 @@ SGLLV,2024-02-06,zero_volume_run,removed as non-trading days,1 bar(s) to 2024-02
 SHV,2024-09-20,zero_volume_run,removed as non-trading days,1 bar(s) to 2024-09-20
 SIG,2023-12-07,zero_volume_run,removed as non-trading days,4 bar(s) to 2023-12-12
 SIG,2025-01-29,zero_volume_run,removed as non-trading days,1 bar(s) to 2025-01-29
-SKS,2021-12-24,zero_volume_run,removed as non-trading days,1 bar(s) to 2021-12-24
 SKS,2021-12-31,zero_volume_run,removed as non-trading days,1 bar(s) to 2021-12-31
 SKS,2022-01-06,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-01-06
 SKS,2022-01-11,zero_volume_run,removed as non-trading days,2 bar(s) to 2022-01-12
@@ -1198,7 +1194,6 @@ SMI,2025-08-07,zero_volume_run,removed as non-trading days,2 bar(s) to 2025-08-0
 SMI,2026-02-16,zero_volume_run,removed as non-trading days,1 bar(s) to 2026-02-16
 SMI,2024-11-15,price_outside_high_low,clamped high/low to open and close,open 0.6800 high 0.6900 low 0.5100 close 0.5000
 SMR,2022-03-03,zero_volume_run,removed as non-trading days,2 bar(s) to 2022-03-04
-SNL,2021-12-24,zero_volume_run,removed as non-trading days,1 bar(s) to 2021-12-24
 SNL,2022-02-08,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-02-08
 SNL,2022-02-11,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-02-11
 SNL,2022-02-22,zero_volume_run,removed as non-trading days,1 bar(s) to 2022-02-22

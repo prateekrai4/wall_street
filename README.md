@@ -12,10 +12,15 @@ and licensed for personal use only.
 
 ```sh
 python3.13 -m venv .venv
-.venv/bin/pip install pandas numpy streamlit plotly pytest
+.venv/bin/pip install pandas numpy streamlit plotly yfinance pytest
 ```
 
-Price data is already cached in `data/`. The tool reads it and never changes it.
+`yfinance` is listed as a dependency but is only used to download prices; the app starts and
+works on existing prices without it. Installing
+packages runs code from them, so install from the standard package index only.
+
+A snapshot of the prices (downloaded on 27 Dec 2026) is committed in `data/`. The app's
+**Update prices** button replaces it with the latest prices; see *Updating prices*.
 
 ## Run
 
@@ -25,14 +30,34 @@ Price data is already cached in `data/`. The tool reads it and never changes it.
 .venv/bin/streamlit run app/streamlit_app.py     # open the app
 ```
 
-The app has three tabs. **Research screener** and **Live watchlist** work in this version.
-**Strategy backtest** is a placeholder for a later version.
+The app has three tabs: **Research screener**, **Live watchlist** and **Strategy backtest**.
+
+The screener shows one table of every stock that has a price file, for the horizon you pick
+(short or long). Stocks are ranked by reliability score; stocks with fewer than 2 tests (no
+score) come after them, and stocks with too little history to analyse (under 250 trading
+days) come last with blank statistics. Besides the rank, score, hold rate, holds, tests,
+ranges, time in range, open ranges and the latest range, each row has the stock's 52-week
+high and low (the last 250 trading days) and three trend labels: **6 months Trend**,
+**12 months Trend** and **Current Trend** (see *How ranges are found* for how each is set).
+
+The **Stock** box under the table lists the same stocks, and you can type a code or name to
+search it. The first visit starts on the top-ranked stock, and your choice then stays when
+you change the horizon. Every stock gets its chart, with a note under the box when it has
+no score or was not analysed. The chart draws the stock's support and resistance lines for
+its ranges on both horizons, whichever horizon the table is showing (the range table under
+the chart has a *horizon* column, and hovering a line names its horizon and range number).
 
 Each stock's chart can be shown in daily, weekly, monthly or yearly periods, as candles, a
 closing-price line, or both. The view only regroups the prices: ranges are always
 detected on daily prices and drawn at their daily dates, and grouped candles are centred
 on their period. Checkboxes add the 20-, 50- and 200-day moving averages (the same daily
 averages that define the trend labels), each with a colour key that matches the legend.
+*Show 52-week high and low* adds two dashed lines at the highest high and lowest low of the
+last 250 trading days (the same figures the watchlist uses). *Show 6-month best-fit line* and
+*Show 12-month best-fit line* draw a straight least-squares line through the last 126 or 250
+daily closes; the legend names its trend label and its change along the line. A line is only
+drawn when the stock has a full window of prices. All three are off by default and available
+on every chart, in the screener and the watchlist.
 
 Under the price chart, two panels share its time axis:
 
@@ -42,10 +67,67 @@ Under the price chart, two panels share its time axis:
 
 Both panels are display only.
 
+## Updating prices
+
+With no results, the app opens on a **Download prices** screen instead of the tabs (the
+button reads **Analyse prices** when price files are already there but have not been
+analysed). Once there are results, the date of the latest price and an **Update prices**
+button sit above the tabs. **Download prices** and **Update prices** run all three steps
+below; **Analyse prices** runs only step 3:
+
+1. Download five years of daily prices for every stock in `data/universe/asx300_composite.csv`
+   from Yahoo Finance, through `yfinance`, in batches of 50, retrying each failed stock once
+   on its own. Only the Yahoo symbols are sent. The files keep the cached layout: prices are
+   split-adjusted but not dividend-adjusted, and rows with no prices are dropped unless a
+   dividend or split falls on them. The whole history is fetched each time, because Yahoo
+   rewrites old prices after splits and consolidations.
+2. Swap the new prices in only when at least 90% of the stocks arrive. About six delisted
+   codes always fail, and once 90% can no longer be reached the remaining retries are
+   skipped. Below 90% the current prices are left exactly as they were and the app says how
+   many stocks failed; if the download stops part-way for another reason, they are also left
+   as they were and the app names the error. The replaced folder is
+   kept as one previous copy, `data/prices/yahoo_daily_5y.previous/`, and each update
+   replaces the older copy. A short report (`update_report.json`) sits with the prices.
+3. Rerun the scan with the settings recorded in the current results (the calibrated
+   defaults when there are none), into a staging folder, then move its four files into
+   `results/` together: the current files are set aside first and moved back if any step
+   fails. If the scan or that move fails, the previous prices are put back too, so prices
+   and results match. Folder and file moves are retried for a few seconds, because Windows
+   can briefly hold a file that was just written.
+
+An update takes about one and a half to two minutes. It runs in the background: a progress
+bar shows each step, the tabs keep working meanwhile, **Update prices** and the screener's
+**Re-run analysis** are greyed out until it finishes (another press does nothing), and the
+page refreshes with the new data when it is done. For the last half-minute or so, while the
+scan runs, a tab that reloads prices can show the new prices against the old results.
+Quitting the app lets a running update finish first. The result stays above the tabs of the
+browser window that started the update: how many stocks arrived and up to which date, or
+why the update failed. Without `yfinance` installed, Download prices and Update prices say so and change
+nothing. `yfinance` keeps its own cache, including Yahoo session cookies, in
+`data/prices/yfinance_cache/`.
+
+An update during ASX trading hours stores the day's unfinished bar as the latest price; the
+next update after the close replaces it.
+
+The app reads its folders from `RANGESCAN_PRICES_DIR` and `RANGESCAN_RESULTS_DIR` when they
+are set, so it can also run against other folders, for example empty ones to try a first
+download.
+
+**In this repository, and every clone of it, an update rewrites committed files.** The
+27 Dec 2026 snapshot in
+`data/prices/yahoo_daily_5y/` and the files in `results/` are tracked by Git, so after an
+update Git shows hundreds of changed files. Git can restore the snapshot. Yahoo's prices are
+for personal use only: do not commit the new prices to a repository others can see, never
+push them publicly, and do not commit the untracked `yahoo_daily_5y.previous/`,
+`yahoo_daily_5y.partial/`, `results.partial/`, `results.previous/` or `yfinance_cache/`
+folders (the cache holds Yahoo session cookies). `results.previous/` only stays behind if an
+update could not move the old results back; the app then names it, and refuses to update
+again until its files are moved back into `results/` or the folder is deleted.
+
 ## Live watchlist
 
-The watchlist works from the cached prices and shows their date ("Prices as of ...").
-Nothing is downloaded, so it is as current as the cache. Its four sections sit in
+The watchlist works from the downloaded prices and shows their date ("Prices as of ...").
+It is as current as the last **Update prices**. Its four sections sit in
 collapsible panels, all open at first. Each panel holds its own control:
 
 - **52 wk AVG** holds two panels of its own, one above the other, each of which can be
@@ -54,25 +136,209 @@ collapsible panels, all open at first. Each panel holds its own control:
     closeness setting of the highest high or lowest low of the last 250 trading days.
     Stocks that left the ASX 300 in the past year are included, marked in the *In index
     now* column.
-- **Trend Alerts:** stocks that moved into an uptrend or a downtrend within the alert
+- **Trend Alerts:** stocks whose Current Trend (the 20/50/200-day order) is different now
+  from N trading days ago, with N set by a slider. Each row shows the trend then and the
+  trend now. Moves to or from sideways count, and a stock that was back where it started
+  is not listed, because only the two ends are compared. A stock with under 200 days of
+  prices at the earlier date was unlabelled then, so it is left out.
+- **Range Alerts:** stocks that moved into an uptrend or a downtrend within the alert
   window, using the same 20/50/200-day trend labels as the screener. Each row shows the
   previous trend and the trend now, so a move that has already reversed is visible. A
-  move back to sideways does not raise an alert.
+  move back to sideways does not raise an alert. Range columns show the stock's range
+  that matters most for the alert: a breakout within 5 trading days either side of the
+  trend entry (shown as *Breakout near entry*, up or down), otherwise its latest open
+  range, otherwise its latest breakout. They are blank when the stock has never had a
+  confirmed range. A move into a new trend often follows a breakout, so most alert stocks
+  have no open range.
 - **Current Detected Ranges:** intact ranges, meaning confirmed ranges (short and long)
   that have not broken out, read from `results/`. Each shows where the last close sits in
   the range and the company's reliability score, hold rate, tests and number of ranges from
-  all its past ranges on that horizon.
+  all its past ranges on that horizon. *Include recent breakouts* also lists ranges that
+  broke out within its window, with their status and breakout date, so a range confirmed
+  recently stays visible after it breaks.
 
 Controls and their defaults:
 
 | Panel | Control | Default |
 |---|---|---|
 | 52 wk AVG | Within this % of the 52-week high or low | 2% |
-| Trend Alerts | Trend alerts: entered within the last N trading days | 5 (up to 20) |
-| Current Detected Ranges | Recently confirmed only | Off; when on, intact ranges confirmed within the last 60 trading days |
+| Trend Alerts | Trend alerts: trend changed from N trading days ago | 5 (1 to 60) |
+| Range Alerts | Range alerts: trend entered within the last N trading days | 5 (up to 20) |
+| Current Detected Ranges | Recently confirmed only | Off; when on, ranges confirmed within the last 60 trading days |
+| Current Detected Ranges | Include recent breakouts | Off; when on, also ranges that broke out within the last 60 trading days |
 
 Click a row in any section to show that stock's chart below, with the same controls as
 the screener and its range lines for both horizons. The most recent click wins.
+
+## Strategy backtest
+
+The backtest simulates trading strategies on the downloaded prices and `results/ranges.csv`,
+and only reads them. Each strategy is a
+plug-in, and two come with the app: **Trend (20/50/200)** and **Zone**.
+
+Every trade invests the same dollar amount, with no compounding, and pays the cost on the
+buy and again on the sell:
+
+net profit = amount x (exit price / entry price x (1 - cost) - 1 - cost)
+
+Buy-and-hold uses the same formula. Long only. Dividends are not added, because the prices
+are not dividend-adjusted.
+
+### Trend (20/50/200)
+
+Trades every ASX 300 stock with at least 250 trading days of history, using the same daily
+trend labels as the screener: uptrend when the 20-day average is above the 50-day, which is
+above the 200-day. A label is only known after the close, so every order fills at the next
+day's open.
+
+- **Buy** after a day labelled uptrend whose previous day was sideways or downtrend. A stock
+  already in an uptrend when its labels begin (after 200 days of prices) waits for its next
+  change into an uptrend.
+- **Sell** after the first day, from the entry day on, that meets the exit setting:
+  - *Turns to downtrend* (default): the label is downtrend, so sideways spells are held through.
+  - *Turns sideways or down*: the label is anything other than uptrend.
+- One position at a time per stock. A new buy needs a new change into an uptrend.
+- A signal on the last day of data cannot fill. A position still open at the end is valued at
+  the last close and marked *Still open*.
+- **Buy-and-hold:** each stock bought at the open after its first labelled day and held to
+  the last close.
+- **Splits:** entry period (before 2025 or from 2025), and closed or still open.
+
+### Zone
+
+Trades each confirmed range on its own, from the first trading day after its confirmation
+day, using the levels known then:
+
+- **Buy** at support + tolerance when the day's low reaches it, or at the open when the open
+  is already at or below it.
+- **Sell** at resistance - tolerance when the day's high reaches it, or at the open when the
+  open is already at or above it.
+- **Stop** at support - stop tolerance multiple x tolerance - stop ATR multiple x ATR. The ATR
+  is the one from the confirmation day, rebuilt as tolerance / the scanner's `tolerance_atr`
+  setting, so it always matches the levels in `ranges.csv`.
+  - The stop fills at its level, or at the open after a gap down.
+  - When one day reaches both the stop and the sell level, the stop is taken, because daily
+    bars cannot show which came first.
+  - On the entry day only the stop can trigger.
+- After a stop the range takes no more entries. No entry fills on a day that opens at or
+  below the stop. After a sell the range can buy again from the next day, one position at a
+  time.
+- A position still open when the range breaks out exits at the next open (*Range end*). One
+  still open at the end of the data is valued at the last close.
+- **Buy-and-hold:** bought at the first open after confirmation, sold where the range's
+  trades must end.
+- **Splits:** horizon, trend at confirmation, and period: calibration (confirmed before 2025)
+  or holdout (confirmed from 2025).
+
+### Controls and their defaults
+
+| Where | Control | Default |
+|---|---|---|
+| Top of the tab, all strategies | Amount per trade ($) | 10,000 |
+| Top of the tab, all strategies | Cost per side (%) | 0.2 |
+| Trend (20/50/200) | Sell when the trend | Turns to downtrend |
+| Zone | Stop tolerance multiple | 1 |
+| Zone | Stop ATR multiple | 1 (so the default stop is 1.35 ATR below support) |
+| Zone | Trend at confirmation tick boxes | All ticked |
+| Every strategy | Stop-loss (%) | Empty (off) |
+| Every strategy | Take-profit (%) | Empty (off) |
+| Top and worst performers panel | Stocks in each list | 5 (from 1 to 20) |
+
+### Stop-loss and take-profit
+
+Every strategy has two extra fields under its own settings, **Stop-loss (%)** and
+**Take-profit (%)**. Both start empty, which means off, so each strategy trades exactly as
+described above until a number is typed. They are kept per strategy, like its other settings.
+
+- **Levels:** the stop-loss sits that percentage below the trade's entry price, and the
+  take-profit that percentage above it.
+- **Fills:** a day that reaches a level sells at the level. A day that opens past it sells at
+  the open (*Gap below stop-loss*, *Gap above take-profit*).
+- **Same day:** when one day reaches both levels, the stop-loss is taken, because the order of
+  the day's moves is unknown. For the same reason, on the entry day only the stop-loss can
+  trigger.
+- **Trend:** a sell signal from the previous close still sells at the open, before either level.
+  After a stop-loss or take-profit exit, the stock waits for its next change into an uptrend,
+  as it does after any exit.
+- **Zone:** the higher of Zone's own stop and the stop-loss, and the lower of the sell level
+  and the take-profit, are the levels that count. A stop-loss or take-profit exit leaves the
+  range open for another entry from the next day, unless a stop-loss day also traded through
+  Zone's own stop below support, which ends the range. Re-entries add many trades with a
+  tight stop-loss: on the current data Zone makes 101 trades with the exits off, 329 at a 1%
+  stop-loss, 211 at 2% and 112 at 5%.
+- **Chart:** each trade's stop line is the stop that applied to it: the stop-loss for a Trend
+  trade, and the higher of Zone's stop and the stop-loss for a Zone trade.
+
+A new strategy gets both fields automatically, and uses them by calling `exit_levels` and
+`first_exit` from `rangescan/strategies/base.py` in its daily loop.
+
+### The tab
+
+- **Comparison table:** one row per strategy with its headline figures. Each row uses that
+  strategy's ticked trades and switched-on stocks.
+- **Strategy picker:** opens one strategy's settings, its figures, its splits, its stocks and
+  its chart.
+- **Stock panels:** each stock with trades has its own panel, collapsed at first.
+  - A switch turns the whole stock off.
+  - A tick box per trade leaves that trade out.
+  - A Zone trade whose trend at confirmation is unticked stays listed but does not count.
+- **Remembering your choices:** ticks and switches stay when you move to another strategy and
+  back. Changing a strategy's own settings re-simulates its trades and ticks them all again;
+  its stock switches stay.
+- **Top and worst performers:** a collapsed panel under the headline figures and split tables,
+  with a slider for how many stocks each list shows (default 5). Stocks are ranked by their net
+  profit over their
+  counted trades, with their trades, win rate and average return per trade, so the lists follow
+  the ticks, switches, filters and exits like every other figure. When fewer stocks have counted
+  trades than twice the list length, a stock can appear in both lists.
+- **Days held: winners and losers:** a histogram of trading days held, winners (net profit above
+  zero) in green over losers in red, with a table of trades, winners, losers, win rate and average
+  return in each bin of days. It follows the ticks and switches like every other figure. Days held is
+  only known once a trade ends, so it describes how the exit rule behaves rather than a signal at
+  entry. Trades still open count at their last close, so their days held are cut short.
+- **Chart:** pick a stock to see the usual chart with a *Buy* marker at each entry, a *Sell*
+  marker at each exit (hover for the reason), and each trade's stop level (the stop that
+  applied to it: Zone's stop or the higher stop-loss, or a Trend trade's stop-loss when set).
+
+### Figures
+
+All are worked out from the trades that count:
+
+| Figure | Definition |
+|---|---|
+| Net profit ($) | Sum of each trade's net profit |
+| Trades | Number of trades that count |
+| Win rate | Share of those trades with net profit above zero |
+| Average return per trade | Net profit / amount, averaged over the trades |
+| Total return | Net profit / (amount x trades): the return on all the money put to work. With the same amount in every trade it equals the average return per trade |
+| Max drawdown ($) | Largest fall in cumulative net profit, starting from zero, with profits added up by exit date |
+| Time in market | Trading days in a position / trading days a position was possible, over the ranges (Zone) or stocks (Trend) those trades belong to |
+| Buy-and-hold net profit ($) and average return | The buy-and-hold result for the same ranges (Zone) or stocks (Trend), counting only those with at least one counted trade |
+
+A split row uses only the trades with that value, and the ranges or stocks they belong to.
+
+### Caveats
+
+- Zone's settings were calibrated on data up to the end of 2024, so its calibration-period
+  results are in-sample, and its sample is small (about 100 trades).
+- Trend's results are dominated by a few very large winners. On the current data the 10
+  best trades make close to half the net profit, so look at the win rate and the stock
+  panels as well as the total.
+- Daily bars cannot order events within a day, and costs are a flat percentage, which
+  understates them for small, thinly traded stocks.
+
+### Adding a strategy
+
+1. Write a module in `rangescan/strategies/` that builds a `Strategy` (see `base.py`). It
+   needs a key, a name, a description, its settings (numbers or choices), any filters, its
+   split columns, and a `simulate(inputs, params)` function. That function returns trades
+   and buy-and-hold holdings in the shared columns (`TRADE_COLUMNS`, `HOLDING_COLUMNS`).
+   `params` also carries `stop_loss_pct` and `take_profit_pct` (None when off); honour them
+   with `exit_levels` and `first_exit` in the daily loop.
+2. Register it in `rangescan/strategies/__init__.py`.
+
+The tab then draws its settings, adds it to the picker and the comparison table, and gives it
+stock panels, splits and chart markers, with no change to the app.
 
 ## How ranges are found
 
@@ -80,21 +346,30 @@ the screener and its range lines for both horizons. The most recent click wins.
   Bars whose close sits outside their high-low range are clamped. One-day moves over
   40% that give back at least half the next day are removed. Every action is listed
   in `results/data_quality.csv`.
-- **Trend.** Uptrend when the 20-day average is above the 50-day, which is above the
+- **Current Trend.** Uptrend when the 20-day average is above the 50-day, which is above the
   200-day. Downtrend when the order is reversed. Sideways otherwise. Unlabelled before
-  200 days of history.
+  200 days of history. This is also the trend at confirmation used for each range.
+- **6 months Trend and 12 months Trend.** A best-fit straight line through the last 126 (6
+  months) or 250 (12 months) daily closes. Its gradient sets the label, measured as the
+  change along the line as a share of the window's average close, so stocks at different
+  prices compare fairly. Under 5% either way is *sideways*. A bigger move is an uptrend or
+  downtrend, graded **slight**, **moderate** or **high** by percentile: among all the stocks
+  trending the same way, the smallest third of moves are slight, the middle third moderate
+  and the largest third high. Up and down are graded separately, and each window separately.
+  The grades are relative to the other stocks on the day, so a stock's label can change when
+  the others move. A stock with less than a full window of prices is unlabelled.
 - **Swing points.** A swing low or high of strength *k* is the extreme of the *k* bars
   either side. It only becomes known *k* bars later.
 - **Confirmation (Strict rules).** On each day, using only swing points already known:
   - at least 3 swing lows within tolerance of a flat support level
   - at least 3 swing highs within tolerance of a flat resistance level
-  - at least 3 alternating visits to each level, with the touches spanning at least 40
-    trading days
+  - at least 3 alternating visits to each level, with the touches spanning at least 20
+    trading days (the default; the app's *Detection settings* panel can raise it, up to 120)
   - closes mostly inside the band
   - a minimum width
 
   Tolerance, width and the "move away" distance scale with the 14-day ATR.
-- **Horizons.** *Short* when the confirming touches span 40-120 trading days. *Long*
+- **Horizons.** *Short* when the confirming touches span 20-120 trading days. *Long*
   when they span 250 or more.
 - **After confirmation.** Each return to within tolerance of a level is a *test*. It
   *holds* when a later day closes clear of the touch zone by the reset distance (support +

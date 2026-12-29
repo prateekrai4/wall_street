@@ -1,11 +1,11 @@
-"""C-001, C-002: the 52-week snapshot and trend entries."""
+"""C-001, C-002: the 52-week snapshot, trend entries and the range linked to each alert."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from rangescan.indicators import DOWNTREND, SIDEWAYS, UNLABELLED, UPTREND
-from rangescan.watchlist import snapshot, trend_entry
+from rangescan.watchlist import alert_ranges, snapshot, trend_entry
 
 N = 300
 
@@ -79,3 +79,44 @@ def test_entry_that_already_reversed_is_still_reported():
     trend = np.array([SIDEWAYS] * 5 + [UPTREND] + [SIDEWAYS] * 2)
     entry = trend_entry(trend, _dates(8), 5)
     assert (entry["new_trend"], entry["days_ago"]) == ("uptrend", 2)
+
+
+def _range(status, conf_ago, end_ago=None, horizon="short", support=10.0):
+    direction = {"broken_up": "up", "broken_down": "down"}.get(status, np.nan)
+    return {"asx_code": "AAA", "horizon": horizon, "status": status, "support": support, "resistance": support + 2,
+            "confirmation_date": f"conf-{conf_ago}", "end_date": np.nan if end_ago is None else f"end-{end_ago}",
+            "breakout_direction": direction, "conf_days_ago": conf_ago,
+            "end_days_ago": np.nan if end_ago is None else end_ago}
+
+
+def _linked(ranges, days_ago=3, code="AAA"):
+    alerts = pd.DataFrame({"asx_code": [code], "days_ago": [days_ago]}, index=[7])
+    out = alert_ranges(alerts, pd.DataFrame(ranges))
+    assert list(out.index) == [7]
+    return out.iloc[0]
+
+
+def test_breakout_near_the_entry_wins_over_an_open_range():
+    row = _linked([_range("open", 2, horizon="long"), _range("broken_down", 40, end_ago=8)])
+    assert (row["range_status"], row["breakout_near_entry"], row["range_end"]) == ("broken_down", "down", "end-8")
+
+
+def test_breakout_after_the_entry_also_links_and_the_closest_wins():
+    row = _linked([_range("broken_up", 30, end_ago=7, support=1.0), _range("broken_down", 20, end_ago=2, support=2.0)])
+    assert (row["range_support"], row["breakout_near_entry"]) == (2.0, "down")   # 1 day after vs 4 days before
+
+
+def test_breakout_beyond_the_window_falls_back_to_the_latest_open_range():
+    row = _linked([_range("broken_up", 40, end_ago=9), _range("open", 30, horizon="long"), _range("open", 5)])
+    assert (row["range_status"], row["range_confirmed"], row["breakout_near_entry"]) == ("open", "conf-5", "")
+    assert pd.isna(row["range_end"])
+
+
+def test_without_an_open_range_the_latest_breakout_is_shown_unlinked():
+    row = _linked([_range("broken_up", 90, end_ago=60), _range("broken_down", 50, end_ago=20)])
+    assert (row["range_end"], row["breakout_near_entry"]) == ("end-20", "")
+
+
+def test_stock_without_ranges_has_blank_range_columns():
+    row = _linked([_range("open", 5)], code="BBB")
+    assert row["range_status"] is None and row["breakout_near_entry"] == ""
