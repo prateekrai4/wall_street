@@ -375,8 +375,8 @@ def connect(root: Path, repository: str, make_key: Callable[[], None] = _make_ke
         if state == "ok" and probe.stdout.strip():
             break
         if state == "ok":
-            print(f"That repository has no '{BRANCH}' release. Use your friend repository, filled by "
-                  "tools/release.sh on your Mac, not your main repository (its history must never be shared).")
+            print(f"That repository has no '{BRANCH}' release yet. Run tools/release.sh on your Mac first, "
+                  "then press Enter here again.")
         elif state == "refused":
             print("GitHub does not accept the key yet. Check it was added to this repository, then try again.")
         else:
