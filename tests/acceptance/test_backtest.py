@@ -456,3 +456,19 @@ def test_days_held_table_follows_switched_off_stocks(app, bars):
     want = _expected_days(t, t["code"] != off)
     assert list(shown["Trades"]) == [w[1] for w in want]
     assert list(shown["Winners"]) == [w[2] for w in want]
+
+
+def test_clicking_the_backtest_chart_places_markers_of_its_own(app):
+    app.session_state["bt_chart"] = {"selection": {"points": [{"x": "2025-06-12", "curve_number": 0, "point_index": 0}],
+                                                   "point_indices": [0], "box": [], "lasso": []}}
+    app.run()
+    _ok(app)
+    assert len(app.session_state["bt_markers"]) == 1
+    assert "markers" not in app.session_state or not app.session_state["markers"]      # the screener's own list
+    [chart] = [c for c in app.get("plotly_chart") if c.proto.id.endswith("bt_chart")]
+    layout = json.loads(chart.proto.spec)["layout"]
+    lines = [s for s in layout["shapes"] if s["line"]["color"] == "#212121"]
+    assert sorted(s["xref"] for s in lines) == ["x", "x2", "x3"]
+    # The trade markers are still there
+    names = {t.get("name") for t in json.loads(chart.proto.spec)["data"]}
+    assert {"Buy", "Sell"} <= names

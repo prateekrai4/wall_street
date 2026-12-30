@@ -18,7 +18,7 @@ from plotly.subplots import make_subplots
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from rangescan import data, download, pipeline, watchlist  # noqa: E402
+from rangescan import chartdata, data, download, pipeline, watchlist  # noqa: E402
 from rangescan.indicators import (  # noqa: E402
     TREND_FLAT_BAND, TREND_NAMES, TREND_WINDOWS, best_fit, fit_change, magnitude_cuts, rsi, sma, trend_label,
     trend_state,
@@ -44,6 +44,17 @@ CLOSE_LINE_COLOR = "#37474f"
 UP_COLOR, DOWN_COLOR = "#26a69a", "#ef5350"
 VOLUME_AVERAGE = 20
 RSI_PERIOD = 14
+MARKER_COLOR = "#212121"   # the dotted vertical lines placed by clicking the chart
+# A line-only trace cannot be selected by a click, so lines that must take clicks carry invisible markers
+CLICK_MARKERS = dict(marker=dict(size=2, opacity=0), selected=dict(marker=dict(opacity=0)),
+                     unselected=dict(marker=dict(opacity=0)))
+# Date axis labels by how far the axis is zoomed: the label changes from days to months to years
+DATE_TICK_FORMATS = [
+    dict(dtickrange=[None, 604800000], value="%d %b %Y"),
+    dict(dtickrange=[604800000, "M1"], value="%d %b '%y"),
+    dict(dtickrange=["M1", "M12"], value="%b %Y"),
+    dict(dtickrange=["M12", None], value="%Y"),
+]
 MOVING_AVERAGES = {20: "#6a1b9a", 50: "#ef6c00", 200: "#00838f"}
 FIT_COLORS = {"6 months": "#8d6e63", "12 months": "#212121"}
 OPTION_HELP = {
@@ -282,18 +293,36 @@ def range_chart(code: str, bars: pd.DataFrame, stock_ranges: pd.DataFrame,
                 view: str = "Daily", averages: tuple[int, ...] = (), style: str = "Candles",
                 volume_average: bool = False, week52: dict | None = None,
                 fits: tuple[str, ...] = (), fit_labels: dict | None = None,
-                trades: pd.DataFrame | None = None) -> go.Figure:
+                trades: pd.DataFrame | None = None, markers: tuple = (), volume_full: bool = False,
+                date_range: tuple | None = None) -> go.Figure:
+    """Price, volume and RSI panels on one shared date axis.
+
+    `markers` are dates drawn as dotted vertical lines through all three panels.
+    `volume_full` autoscales the volume axis to the biggest bar instead of stopping it just
+    above the typical bars (see chartdata.volume_cap). `date_range` (start, end) shows only that
+    window, with the price and volume axes fitted to the bars inside it.
+    """
     shown = candles(bars, view)
-    fig = make_subplots(rows=3, cols=1, shared_xaxes=True, row_heights=[0.6, 0.2, 0.2], vertical_spacing=0.03)
+    visible = chartdata.visible_bars(shown, date_range)
+    fig = make_subplots(rows=3, cols=1, shared_xaxes=True, row_heights=[0.6, 0.2, 0.2], vertical_spacing=0.06)
     if style in ("Candles", "Both"):
+        # A click can only select points of traces Plotly can select, and a candlestick is not one of
+        # them (the click would select nothing and grey the candles out). So the candles take no hover
+        # or click, and an invisible marker on each period's close carries the tooltip and the click.
         fig.add_trace(go.Candlestick(
             x=shown["date"], open=shown["open"], high=shown["high"], low=shown["low"], close=shown["close"],
-            name=code, showlegend=False,
+            name=code, showlegend=False, hoverinfo="skip",
+        ), row=1, col=1)
+        fig.add_trace(go.Scatter(
+            x=shown["date"], y=shown["close"], mode="markers", name=code, showlegend=False, **CLICK_MARKERS,
+            customdata=shown[["open", "high", "low", "close"]].to_numpy(),
+            hovertemplate="open %{customdata[0]:.3f}  high %{customdata[1]:.3f}  low %{customdata[2]:.3f}  "
+                          "close %{customdata[3]:.3f}<extra></extra>",
         ), row=1, col=1)
     if style in ("Line", "Both"):
         fig.add_trace(go.Scatter(
-            x=shown["date"], y=shown["close"], mode="lines", name="Close",
-            line=dict(color=CLOSE_LINE_COLOR, width=1.5),
+            x=shown["date"], y=shown["close"], mode="lines+markers", name="Close",
+            line=dict(color=CLOSE_LINE_COLOR, width=1.5), **CLICK_MARKERS,
         ), row=1, col=1)
     for window in averages:
         # Same daily moving averages that define the trend labels, in every view
@@ -393,8 +422,22 @@ def range_chart(code: str, bars: pd.DataFrame, stock_ranges: pd.DataFrame,
     # Volume panel: each displayed period's summed volume, optional average line
     fig.add_trace(go.Bar(
         x=shown["date"], y=shown["volume"], name="Volume", marker_color=volume_colours(shown),
-        showlegend=False,
+        showlegend=False, hoverinfo="skip",
     ), row=2, col=1)
+    cap = chartdata.volume_cap(visible["volume"], volume_full)
+    # Bars under a pixel wide are unreliable to click, so an invisible marker per period takes the hover and click
+    fig.add_trace(go.Scatter(
+        x=shown["date"], y=shown["volume"].clip(upper=cap) if cap is not None else shown["volume"], mode="markers",
+        name="Volume", showlegend=False, **CLICK_MARKERS, customdata=shown["volume"],
+        hovertemplate="%{customdata:,.0f}<extra></extra>",
+    ), row=2, col=1)
+    if cap is not None:
+        # One huge day must not flatten the rest: stop the axis above the typical bars and label the spikes
+        fig.update_yaxes(range=[0, cap], row=2, col=1)
+        spikes = chartdata.volume_spikes(visible, cap)
+        for d, v in zip(spikes["date"], spikes["volume"]):
+            fig.add_annotation(x=d, y=cap, row=2, col=1, text=f"{chartdata.compact_number(v)} ▲", showarrow=False,
+                               yanchor="top", font=dict(size=10), bgcolor="rgba(255,255,255,0.7)")
     if volume_average:
         fig.add_trace(go.Scatter(
             x=shown["date"], y=shown["volume"].rolling(VOLUME_AVERAGE).mean(), mode="lines",
@@ -403,8 +446,8 @@ def range_chart(code: str, bars: pd.DataFrame, stock_ranges: pd.DataFrame,
 
     # RSI panel on the displayed period's closes, with 70 / 30 reference lines
     fig.add_trace(go.Scatter(
-        x=shown["date"], y=rsi(shown["close"].to_numpy(dtype=float), RSI_PERIOD), mode="lines",
-        name=f"RSI ({RSI_PERIOD})", line=dict(color="#5e35b1", width=1.5),
+        x=shown["date"], y=rsi(shown["close"].to_numpy(dtype=float), RSI_PERIOD), mode="lines+markers",
+        name=f"RSI ({RSI_PERIOD})", line=dict(color="#5e35b1", width=1.5), **CLICK_MARKERS,
     ), row=3, col=1)
     edges = [shown["date"].iloc[0], shown["date"].iloc[-1]]
     for level, name in ((70, "RSI 70 (overbought)"), (30, "RSI 30 (oversold)")):
@@ -414,11 +457,41 @@ def range_chart(code: str, bars: pd.DataFrame, stock_ranges: pd.DataFrame,
         ), row=3, col=1)
 
     fig.update_yaxes(title_text="Price", row=1, col=1)
-    fig.update_yaxes(title_text="Volume", row=2, col=1)
+    fig.update_yaxes(title_text="Volume", tickformat="~s", hoverformat=",.0f", row=2, col=1)
     fig.update_yaxes(title_text=f"RSI ({RSI_PERIOD})", range=[0, 100], row=3, col=1)
+    fig.update_yaxes(automargin=True)   # keep the tick labels of every panel inside the figure
+
+    # Dates on every panel, with a small tick for each month between the labelled ones
+    fig.update_xaxes(
+        showticklabels=True, ticks="outside", ticklen=6, tickangle=0, tickformatstops=DATE_TICK_FORMATS,
+        minor=dict(dtick="M1", ticks="outside", ticklen=3, showgrid=False),
+        hoverformat="%a %d %b %Y", showspikes=True, spikemode="across", spikesnap="cursor", spikedash="dot",
+        spikethickness=1, spikecolor="#757575",
+    )
+    first, last = shown["date"].iloc[0], shown["date"].iloc[-1]
+    half_bar = shown["date"].diff().median() / 2 if len(shown) > 1 else pd.Timedelta(days=1)
+    if date_range is None or visible.empty:
+        fig.update_xaxes(range=[first - half_bar, last + half_bar])
+    else:
+        start, end = (pd.Timestamp(d) for d in date_range)
+        fig.update_xaxes(range=[start - half_bar, end + half_bar])
+        fig.update_yaxes(range=chartdata.price_axis(visible), row=1, col=1)
+    for stamp in sorted(pd.Timestamp(m) for m in markers):
+        if first <= stamp <= last:
+            fig.add_vline(x=stamp, row="all", col=1, line=dict(color=MARKER_COLOR, width=1.5, dash="dot"))
+            fig.add_annotation(x=stamp, y=1, xref="x", yref="y domain", text=stamp.strftime("%d %b %Y"),
+                               showarrow=False, xanchor="left", yanchor="top", font=dict(size=10, color=MARKER_COLOR),
+                               bgcolor="rgba(255,255,255,0.7)")
+    # Clicking a point selects it (that is how the app learns the clicked date); keep every
+    # trace at full strength so a selection does not grey the chart out
+    fig.for_each_trace(lambda t: t.update(unselected=dict(marker=dict(opacity=1)))
+                       if isinstance(t, (go.Scatter, go.Bar)) and t.marker.opacity is None else None)
     fig.update_layout(
-        height=760, margin=dict(l=10, r=10, t=30, b=10), xaxis_rangeslider_visible=False,
+        height=860, margin=dict(l=10, r=10, t=30, b=40), xaxis_rangeslider_visible=False,
         legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0), bargap=0.1,
+        hovermode="x unified", hoversubplots="axis", clickmode="event+select", dragmode="zoom",
+        # A click redraws the chart; the zoom stays unless the stock or the view changes
+        uirevision=f"{code}|{view}|{date_range}",
     )
     return fig
 
@@ -474,6 +547,57 @@ def stock_detail(ranges: pd.DataFrame, table: pd.DataFrame, summary: dict):
     stock_chart(code, ranges[ranges["asx_code"] == code], table_columns=["horizon", *RANGE_TABLE_COLUMNS])
 
 
+def add_clicked_marker(prefix: str, shown: pd.DataFrame) -> None:
+    """Turn the chart's latest click into a marker date, once per click.
+
+    The chart hovers by date across all three panels, so a click anywhere selects the bar at
+    that date, and Streamlit keeps that selection until the next click. The date is snapped to
+    a displayed bar and added to the markers. Clicking the same bar again only deselects it,
+    which adds nothing; markers are removed in the list under the chart.
+    """
+    state = st.session_state.get(f"{prefix}chart")
+    points = list((state or {}).get("selection", {}).get("points", [])) if state else []
+    seen = tuple(str(p.get("x")) for p in points)
+    if seen == st.session_state.get(f"{prefix}marker_click"):
+        return
+    st.session_state[f"{prefix}marker_click"] = seen
+    xs = [p["x"] for p in points if p.get("x") is not None]
+    if not xs:
+        return
+    stamp = str(chartdata.snap_to_bar(shown["date"], xs[0]))
+    marked = list(st.session_state.get(f"{prefix}markers", []))
+    if stamp not in marked:
+        st.session_state[f"{prefix}markers"] = sorted(marked + [stamp])
+
+
+def _clear_markers(key: str) -> None:
+    st.session_state[key] = []
+
+
+def marker_panel(prefix: str, shown: pd.DataFrame, markers: list[str]) -> None:
+    """The marker list, a clear button, and the chart's values at each marker."""
+    key = f"{prefix}markers"
+    c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
+    c1.multiselect("Chart markers", options=markers, key=key, format_func=lambda s: pd.Timestamp(s).strftime("%d %b %Y"),
+                   placeholder="Click the chart to place a dotted vertical marker",
+                   help="A click draws a dotted vertical line through the price, volume and RSI panels at that date. "
+                        "Remove a marker here. Markers stay when you change stock, so the same dates can be compared.")
+    c2.button("Clear markers", key=f"{prefix}markers_clear", disabled=not markers, on_click=_clear_markers, args=(key,))
+    if not markers:
+        return
+    table = chartdata.marker_rows(shown, rsi(shown["close"].to_numpy(dtype=float), RSI_PERIOD), markers)
+    table["date"] = table["date"].dt.strftime("%d %b %Y")
+    st.dataframe(
+        table.rename(columns={"date": "Marker", "close": "Close", "volume": "Volume", "rsi": f"RSI ({RSI_PERIOD})",
+                              "change": "Close change from previous marker", "days": "Days from previous marker"}),
+        hide_index=True, width="stretch", key=f"{prefix}marker_table",
+        column_config={"Close": st.column_config.NumberColumn(format="%.3f"),
+                       "Volume": st.column_config.NumberColumn(format="%d"),
+                       f"RSI ({RSI_PERIOD})": st.column_config.NumberColumn(format="%.1f"),
+                       "Close change from previous marker": st.column_config.NumberColumn(format="percent")},
+    )
+
+
 def stock_chart(code: str, stock_ranges: pd.DataFrame, prefix: str = "", table_columns=RANGE_TABLE_COLUMNS,
                 trades: pd.DataFrame | None = None):
     """Chart controls, chart and range table for one stock.
@@ -498,8 +622,12 @@ def stock_chart(code: str, stock_ranges: pd.DataFrame, prefix: str = "", table_c
                      unsafe_allow_html=True)
         if col.checkbox(f"{window}-day", value=False, key=f"{prefix}ma{window}"):
             averages.append(window)
-    volume_average = st.checkbox(f"Show {VOLUME_AVERAGE}-period average volume line", value=False,
+    w1, w2 = st.columns(2)
+    volume_average = w1.checkbox(f"Show {VOLUME_AVERAGE}-period average volume line", value=False,
                                  key=f"{prefix}vol_avg")
+    volume_full = w2.checkbox("Show full volume range", value=False, key=f"{prefix}vol_full",
+                              help="Off: the volume axis stops just above the typical top bars, so one huge day "
+                                   "cannot flatten the rest, and those days are labelled. On: scale to the biggest bar.")
     o1, o2, o3 = st.columns(3)
     week52 = None
     if o1.checkbox("Show 52-week high and low", value=False, key=f"{prefix}wk52",
@@ -516,9 +644,30 @@ def stock_chart(code: str, stock_ranges: pd.DataFrame, prefix: str = "", table_c
     # The legend shows the same label as the table's 6 / 12 months Trend columns
     stats = load_price_stats(str(PRICES_DIR), _prices_stamp())
     fit_labels = {label: stats[f"trend_{label.split()[0]}m"].get(code, "unlabelled") for label in fits}
+    shown = candles(bars, view)
+    # The window lives in the app's own state, so it stays put when a click redraws the chart
+    # (a zoom made by dragging on the chart itself does not survive a click)
+    full = (bars["date"].min().date(), bars["date"].max().date())
+    window = full
+    if full[0] < full[1]:   # a stock with a single day of prices has nothing to window
+        window = st.slider("Date range", min_value=full[0], max_value=full[1], value=full, format="DD MMM YYYY",
+                           key=f"{prefix}range_{code}",
+                           help="Shows only these dates and fits the price and volume scales to them. "
+                                "Dragging on the chart also zooms, but that zoom resets when you place a marker.")
+    date_range = None if tuple(window) == full else tuple(window)
+    visible = chartdata.visible_bars(shown, date_range)
+    add_clicked_marker(prefix, shown)
+    marker_key = f"{prefix}markers"
+    markers = list(st.session_state.get(marker_key, []))
     st.plotly_chart(range_chart(code, bars, stock_ranges, view, tuple(averages), style, volume_average, week52, fits,
-                                fit_labels, trades),
-                    width="stretch", key=f"{prefix}chart")
+                                fit_labels, trades, tuple(markers), volume_full, date_range),
+                    width="stretch", key=f"{prefix}chart", on_select="rerun", selection_mode="points")
+    marker_panel(prefix, shown, markers)
+    cap = chartdata.volume_cap(visible["volume"], volume_full)
+    if cap is not None:
+        st.caption(f"The volume axis stops at {chartdata.compact_number(cap)}, just above the typical top bars. "
+                   f"{int((visible['volume'] > cap).sum())} bar(s) go above it; the biggest are labelled with their volume. "
+                   "Tick \"Show full volume range\" to scale to the biggest bar.")
     closes = bars["close"].to_numpy(dtype=float)
     too_short = [label for label in fits if best_fit(closes, TREND_WINDOWS[label]) is None]
     if too_short:

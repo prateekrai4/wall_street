@@ -465,3 +465,241 @@ def test_min_span_days_is_configurable_and_named_in_the_horizon_label(app):
     assert (box.value, box.min, box.max) == (20, 20, 120)
     used = json.loads((pipeline.DEFAULT_OUT / "run_summary.json").read_text())["settings"]["min_span_days"]
     assert app.selectbox(key="horizon").options[0] == f"Short ({used}-120 trading days)"
+
+
+# ---- chart reading tools: date axes, volume scale, click-placed markers, date window ----
+
+MARKER_COLOUR = "#212121"
+
+
+def _matrix(field) -> np.ndarray:
+    """A 2-D Plotly array (customdata): a nested list or a base64 typed array with a shape."""
+    if isinstance(field, dict) and "bdata" in field:
+        flat = np.frombuffer(base64.b64decode(field["bdata"]), dtype=np.dtype(field["dtype"]))
+        return flat.reshape([int(n) for n in str(field["shape"]).split(",")]) if "shape" in field else flat
+    return np.asarray(field, dtype=float)
+
+
+def _layout(at) -> dict:
+    return _chart_spec(at)["layout"]
+
+
+def _click(at, x, key="chart"):
+    """What the browser reports when a chart point is clicked: that point as the selection."""
+    at.session_state[key] = {"selection": {"points": [{"x": x, "curve_number": 0, "point_index": 0}],
+                                           "point_indices": [0], "box": [], "lasso": []}}
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+
+
+def _marker_lines(at) -> list[dict]:
+    return [s for s in _layout(at).get("shapes", []) if s.get("line", {}).get("color") == MARKER_COLOUR]
+
+
+def _spike_labels(at) -> list[tuple[pd.Timestamp, float]]:
+    """(date, volume) of every labelled volume spike, read from the compact text of its label, e.g. '367.7M ▲'."""
+    scale = {"k": 1e3, "M": 1e6, "B": 1e9}
+    out = []
+    for a in _layout(at).get("annotations", []):
+        text = a.get("text", "")
+        if text.endswith("▲"):
+            number = text.split("▲")[0].strip()
+            out.append((pd.Timestamp(a["x"]), float(number[:-1]) * scale[number[-1]]))
+    return out
+
+
+def _stock_bars(at):
+    code = at.selectbox(key="stock").value
+    cleaned, _, _ = pipeline.load_clean(data.DEFAULT_PRICES_DIR, code, min_days=1)
+    return code, cleaned
+
+
+def test_every_panel_shows_dates_with_a_small_tick_for_each_month(app):
+    layout = _layout(app)
+    for axis in ("xaxis", "xaxis2", "xaxis3"):
+        ax = layout[axis]
+        assert ax["showticklabels"] is True and ax["ticks"] == "outside", axis
+        assert ax["minor"]["dtick"] == "M1" and ax["minor"]["ticks"] == "outside", axis
+        assert ax["tickformatstops"][-1] == {"dtickrange": ["M12", None], "value": "%Y"}, axis
+    # Label detail follows the zoom: days, then weeks, then months, then years
+    assert [s["value"] for s in layout["xaxis"]["tickformatstops"]] == ["%d %b %Y", "%d %b '%y", "%b %Y", "%Y"]
+
+
+def test_the_date_axis_spans_the_data_with_half_a_bar_of_margin(app):
+    code, cleaned = _stock_bars(app)
+    lo, hi = _layout(app)["xaxis"]["range"]
+    assert pd.Timestamp(lo) == cleaned["date"].iloc[0] - pd.Timedelta(hours=12)
+    assert pd.Timestamp(hi) == cleaned["date"].iloc[-1] + pd.Timedelta(hours=12)
+
+
+def _spiky_code() -> str:
+    """A stock whose biggest day dwarfs its typical top days."""
+    best, best_ratio = None, 0.0
+    for code in _priced_codes()[:80]:
+        cleaned, _, _ = pipeline.load_clean(data.DEFAULT_PRICES_DIR, code, min_days=1)
+        v = cleaned["volume"].to_numpy(dtype=float)
+        ratio = v.max() / (np.quantile(v, 0.98) * 1.2)
+        if ratio > best_ratio:
+            best, best_ratio = code, ratio
+    assert best_ratio > 3, "the price files should include a stock with a volume spike"
+    return best
+
+
+def test_volume_axis_stops_above_the_typical_bars_and_labels_the_spikes(app):
+    code = _spiky_code()
+    app.selectbox(key="stock").set_value(code).run()
+    _, cleaned = _stock_bars(app)
+    volume = cleaned["volume"].to_numpy(dtype=float)
+    cap = np.quantile(volume, 0.98) * 1.2
+    assert _layout(app)["yaxis2"]["range"] == pytest.approx([0, cap])
+    labels = _spike_labels(app)
+    assert 1 <= len(labels) <= 6
+    top_day = cleaned.loc[cleaned["volume"].idxmax()]
+    biggest = max(labels, key=lambda label: label[1])
+    assert biggest[0] == top_day["date"] and biggest[1] == pytest.approx(top_day["volume"], rel=0.01)
+    assert any("The volume axis stops at" in c.value for c in app.tabs[0].caption)
+    # The full range switches the cap and the labels off
+    app.checkbox(key="vol_full").check().run()
+    assert "range" not in _layout(app)["yaxis2"] or _layout(app)["yaxis2"]["range"] is None
+    assert not _spike_labels(app)
+    assert not any("The volume axis stops at" in c.value for c in app.tabs[0].caption)
+
+
+def test_volume_is_not_capped_when_there_are_too_few_bars_to_call_any_typical(app):
+    app.selectbox(key="stock").set_value(_spiky_code()).run()
+    app.radio(key="chart_view").set_value("Yearly").run()
+    assert not _layout(app)["yaxis2"].get("range")
+
+
+def test_candles_take_no_hover_and_an_invisible_marker_carries_the_open_high_low_close(app):
+    code, cleaned = _stock_bars(app)
+    [candles] = _traces(app, kind="candlestick")
+    assert candles["hoverinfo"] == "skip"
+    [carrier] = [t for t in _traces(app, name=code) if t.get("type") == "scatter"]
+    assert carrier["marker"]["opacity"] == 0 and carrier["showlegend"] is False
+    np.testing.assert_allclose(_matrix(carrier["customdata"]),
+                               cleaned[["open", "high", "low", "close"]].to_numpy(dtype=float), rtol=1e-9)
+    # Volume and RSI take clicks the same way
+    [vol] = [t for t in _traces(app, name="Volume") if t.get("type") == "scatter"]
+    [rsi_line] = _traces(app, name="RSI (14)")
+    assert vol["marker"]["opacity"] == 0 and "markers" in rsi_line["mode"] and rsi_line["marker"]["opacity"] == 0
+
+
+def test_a_click_puts_a_dotted_line_through_all_three_panels(app):
+    code, cleaned = _stock_bars(app)
+    day = cleaned["date"].iloc[len(cleaned) // 2]
+    _click(app, day.strftime("%Y-%m-%d"))
+    assert app.session_state["markers"] == [str(day)]
+    lines = _marker_lines(app)
+    assert sorted(s["xref"] for s in lines) == ["x", "x2", "x3"]
+    assert all(pd.Timestamp(s["x0"]) == day and pd.Timestamp(s["x1"]) == day and s["line"]["dash"] == "dot"
+               for s in lines)
+    assert any(a.get("text") == day.strftime("%d %b %Y") for a in _layout(app).get("annotations", []))
+
+
+def test_each_marker_reads_close_volume_and_rsi_and_the_gap_to_the_previous_marker(app):
+    code, cleaned = _stock_bars(app)
+    first, second = cleaned["date"].iloc[300], cleaned["date"].iloc[900]
+    _click(app, str(second.date()))
+    _click(app, str(first.date()))
+    assert app.session_state["markers"] == [str(first), str(second)]        # kept in date order
+    table = [d.value for d in app.dataframe if "Marker" in d.value.columns][0]
+    rsi = _wilder_rsi(cleaned["close"])
+    for row, day in zip(table.itertuples(), (first, second)):
+        i = int(cleaned.index[cleaned["date"] == day][0])
+        assert row.Marker == day.strftime("%d %b %Y")
+        assert row.Close == pytest.approx(cleaned["close"].iloc[i])
+        assert row.Volume == pytest.approx(cleaned["volume"].iloc[i])
+        assert getattr(row, "_4") == pytest.approx(rsi[i])
+    assert pd.isna(table["Close change from previous marker"].iloc[0])
+    assert table["Close change from previous marker"].iloc[1] == pytest.approx(
+        cleaned["close"].iloc[900] / cleaned["close"].iloc[300] - 1)
+    assert table["Days from previous marker"].iloc[1] == (second - first).days
+
+
+def test_a_click_is_added_once_and_a_removed_marker_stays_removed(app):
+    code, cleaned = _stock_bars(app)
+    day = str(cleaned["date"].iloc[500].date())
+    _click(app, day)
+    app.checkbox(key="vol_avg").check().run()                  # unrelated reruns keep the same selection
+    assert len(app.session_state["markers"]) == 1
+    app.multiselect(key="markers").set_value([]).run()         # remove it in the list under the chart
+    assert app.session_state["markers"] == [] and not _marker_lines(app)
+    app.checkbox(key="vol_avg").uncheck().run()                # the old selection must not bring it back
+    assert app.session_state["markers"] == []
+    _click(app, str(cleaned["date"].iloc[600].date()))          # a new click does
+    assert len(app.session_state["markers"]) == 1
+
+
+def test_clear_markers_removes_them_all(app):
+    _, cleaned = _stock_bars(app)
+    for i in (200, 400, 800):
+        _click(app, str(cleaned["date"].iloc[i].date()))
+    assert len(app.session_state["markers"]) == 3 and len(_marker_lines(app)) == 9
+    app.button(key="markers_clear").click().run()
+    assert app.session_state["markers"] == [] and not _marker_lines(app)
+    assert not [d for d in app.dataframe if "Marker" in d.value.columns]
+    assert app.button(key="markers_clear").disabled
+
+
+def test_a_click_on_a_grouped_chart_snaps_to_the_whole_bar_and_markers_stay_across_views(app):
+    _, cleaned = _stock_bars(app)
+    app.radio(key="chart_view").set_value("Weekly").run()
+    shown = _displayed(cleaned, "Weekly")
+    week = shown.index[100]
+    mid = week - pd.Timedelta(days=2, hours=12)               # the chart plots a week at its middle
+    _click(app, str(week - pd.Timedelta(days=3)))
+    [marker] = app.session_state["markers"]
+    assert abs(pd.Timestamp(marker) - (week - pd.Timedelta(days=3, hours=12))) <= pd.Timedelta(days=3.5)
+    app.radio(key="chart_view").set_value("Daily").run()
+    assert app.session_state["markers"] == [marker] and len(_marker_lines(app)) == 3
+
+
+def test_markers_outside_the_chart_are_not_drawn(app):
+    _click(app, "2031-01-01")                                  # snaps to the last bar, so it is drawn there
+    [marker] = app.session_state["markers"]
+    _, cleaned = _stock_bars(app)
+    assert pd.Timestamp(marker) == cleaned["date"].iloc[-1]
+    app.session_state["markers"] = ["1999-01-01 00:00:00"]
+    app.run()
+    assert not _marker_lines(app)
+
+
+def test_date_range_window_zooms_the_axes_and_fits_the_price_and_volume_scales(app):
+    code, cleaned = _stock_bars(app)
+    slider = app.slider(key=f"range_{code}")
+    full = slider.value
+    assert full == (cleaned["date"].iloc[0].date(), cleaned["date"].iloc[-1].date())
+    assert "range" not in _layout(app)["yaxis"] or _layout(app)["yaxis"]["range"] is None   # the full view autoscales
+    start, end = cleaned["date"].iloc[600].date(), cleaned["date"].iloc[760].date()
+    slider.set_value((start, end)).run()
+    assert not app.exception, [e.value for e in app.exception]
+    layout = _layout(app)
+    assert pd.Timestamp(layout["xaxis"]["range"][0]) == pd.Timestamp(start) - pd.Timedelta(hours=12)
+    assert pd.Timestamp(layout["xaxis"]["range"][1]) == pd.Timestamp(end) + pd.Timedelta(hours=12)
+    inside = cleaned[(cleaned["date"] >= pd.Timestamp(start)) & (cleaned["date"] <= pd.Timestamp(end))]
+    low, high = inside["low"].min(), inside["high"].max()
+    gap = (high - low) * 0.05
+    assert layout["yaxis"]["range"] == pytest.approx([low - gap, high + gap])
+    volume = inside["volume"].to_numpy(dtype=float)
+    cap = np.quantile(volume, 0.98) * 1.2
+    if volume.max() > cap:                                     # the cap follows the window, not the whole history
+        assert layout["yaxis2"]["range"] == pytest.approx([0, cap])
+
+
+def test_a_window_survives_placing_a_marker(app):
+    code, cleaned = _stock_bars(app)
+    start, end = cleaned["date"].iloc[600].date(), cleaned["date"].iloc[760].date()
+    app.slider(key=f"range_{code}").set_value((start, end)).run()
+    before = _layout(app)["xaxis"]["range"]
+    _click(app, str(cleaned["date"].iloc[700].date()))
+    assert app.slider(key=f"range_{code}").value == (start, end)
+    assert _layout(app)["xaxis"]["range"] == before and len(_marker_lines(app)) == 3
+
+
+def test_a_stock_with_a_single_price_bar_charts_without_a_date_window(app):
+    one_bar = [c for c, why in _skipped().items() if why.startswith("short history: 1 ")]
+    assert one_bar, "the price files should include a stock with a single usable bar"
+    app.selectbox(key="stock").set_value(one_bar[0]).run()
+    assert not app.exception, [e.value for e in app.exception]
+    assert app.get("plotly_chart") and not [sl for sl in app.slider if (sl.key or "").startswith("range_")]

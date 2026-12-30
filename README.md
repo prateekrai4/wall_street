@@ -64,8 +64,36 @@ on every chart, in the screener and the watchlist.
 Under the price chart, two panels share its time axis:
 
 - **Volume:** each period's total, green when the period closed up and red when it
-  closed down, with an optional 20-period average line.
+  closed down, with an optional 20-period average line. One huge day (a takeover bid, an index
+  rebalance) can be 40 times the usual and flatten every other bar, so the axis stops at 1.2
+  times the 98th percentile of the bars in view and the biggest bars above it are labelled with
+  their volume (at most six, kept apart). A note under the chart says where the axis stops.
+  *Show full volume range* scales to the biggest bar instead. Charts with fewer than 30 bars
+  are never capped.
 - **RSI (14):** Wilder's method on the displayed period's closes, with lines at 70 and 30.
+
+Every panel carries its own dates: a label for each year or month (the label changes with the
+zoom, from year to month to day) and a small tick for each month between them.
+
+**Reading the chart.** Hovering shows the date's open, high, low and close, the volume or the
+RSI. **Clicking anywhere on the price, volume or RSI panel** puts a dotted vertical line at that
+date through all three panels, labelled with the date, so a move in price can be read against
+the volume and RSI on the same day. The click snaps to the nearest bar, and in a weekly, monthly
+or yearly view it marks the whole period. Under the chart:
+
+- **Chart markers** lists the dates; remove one with its cross, or use *Clear markers*. Markers
+  stay when you change stock or view, so the same dates can be compared across stocks. Each
+  tab's chart keeps its own markers.
+- A table shows the close, volume and RSI at each marker, the change in the close since the
+  previous marker and the days between them.
+- **Date range** shows only a window of dates and refits the price and volume scales to it.
+  Dragging on the chart also zooms, but Streamlit redraws the chart when you place a marker and
+  that zoom resets, so use the date range for a zoom that stays.
+
+Clicking works through Plotly's point selection, which only selects points of line or marker
+traces. The candles and the volume bars therefore take no hover or click themselves; an
+invisible marker on each period carries the open-high-low-close and volume tooltips and the
+click.
 
 Both panels are display only.
 

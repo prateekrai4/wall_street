@@ -362,3 +362,18 @@ def test_52_week_levels_are_a_toggle_on_the_chart_from_every_table(app):
             assert (start, end) == (window["date"].iloc[0], window["date"].iloc[-1]), (key, name)
         app.checkbox(key="wl_wk52").set_value(False).run()
         assert not {WEEK52_HIGH, WEEK52_LOW} & set(_chart_traces(app)), f"{key}: still drawn after turning off"
+
+
+def test_clicking_the_watchlist_chart_places_markers_of_its_own(app):
+    _select(app, "wl_near_high")
+    [chart] = [c for c in app.get("plotly_chart") if c.proto.id.endswith("wl_chart")]
+    assert json.loads(chart.proto.spec)["layout"]["xaxis3"]["showticklabels"] is True
+    app.session_state["wl_chart"] = {"selection": {"points": [{"x": "2025-06-12", "curve_number": 0, "point_index": 0}],
+                                                   "point_indices": [0], "box": [], "lasso": []}}
+    app.run()
+    assert not app.exception, [e.value for e in app.exception]
+    assert len(app.session_state["wl_markers"]) == 1
+    assert "markers" not in app.session_state or not app.session_state["markers"]      # the screener's own list
+    [chart] = [c for c in app.get("plotly_chart") if c.proto.id.endswith("wl_chart")]
+    lines = [s for s in json.loads(chart.proto.spec)["layout"]["shapes"] if s["line"]["color"] == "#212121"]
+    assert sorted(s["xref"] for s in lines) == ["x", "x2", "x3"]
