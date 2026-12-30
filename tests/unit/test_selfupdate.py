@@ -229,7 +229,7 @@ def test_connect_turns_an_unzipped_copy_into_a_self_updating_one(repos, tmp_path
     code = selfupdate.connect(unzipped, str(repos.remote), make_key=_fake_key, ask=ask, open_page=pages.append,
                               install=Installs())
     out = capsys.readouterr().out
-    assert code == 0 and "ssh-ed25519 AAAATEST" in out and "no 'stable' release yet" in out
+    assert code == 0 and "ssh-ed25519 AAAATEST" in out and "no 'stable' release" in out
     assert repos.head(unzipped) == repos.head(repos.remote) and (unzipped / "app.py").read_text() == "v1\n"
     assert (unzipped / "data" / "prices.csv").read_text() == "downloaded\n"
     assert pages == []                                                           # not a GitHub repository

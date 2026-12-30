@@ -37,7 +37,7 @@ BRANCH = "stable"
 SWITCH_OFF = "SWITCHED_OFF"
 LOCKED_MESSAGE = "Git error 128"
 RUN, LOCKED = 0, 10                  # exit codes of `start`
-APP_FOLDER = "ASX Range Scanner"
+APP_FOLDER = "ASXRangeScanner"      # no spaces: the key path goes through ssh-keygen, ssh and a shell
 STALE_SECONDS = 600                  # a Git or update lock older than this was left by a crash
 # GitHub's published SSH host keys (https://api.github.com/meta), so a connection is never made to
 # anything pretending to be GitHub, and nothing is ever accepted on first sight
@@ -375,7 +375,8 @@ def connect(root: Path, repository: str, make_key: Callable[[], None] = _make_ke
         if state == "ok" and probe.stdout.strip():
             break
         if state == "ok":
-            print(f"The repository has no '{BRANCH}' release yet. Run tools/release.sh on your Mac first.")
+            print(f"That repository has no '{BRANCH}' release. Use your friend repository, filled by "
+                  "tools/release.sh on your Mac, not your main repository (its history must never be shared).")
         elif state == "refused":
             print("GitHub does not accept the key yet. Check it was added to this repository, then try again.")
         else:

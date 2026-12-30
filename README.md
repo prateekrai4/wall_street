@@ -81,7 +81,7 @@ shared.
 4. Paste the repository (`you/asx-range-scanner-app`). The script downloads a portable Git
    when Git is not installed (checked against its published checksum), makes an access key on
    that PC (kept in
-   `%LOCALAPPDATA%\ASX Range Scanner\access`, never in the app folder), shows its public half,
+   `%LOCALAPPDATA%\ASXRangeScanner\access`, never in the app folder), shows its public half,
    copies it and opens the repository's **Add deploy key** page.
 5. Sign in to GitHub there, give the key a title, paste it, leave **Allow write access**
    unticked and click **Add key**. Back in the window, press Enter. When GitHub accepts the key,
@@ -109,7 +109,7 @@ shared.
 
 Limits: the lock lives in the app on someone else's PC, so it stops normal use, not a
 determined person. A copy that never goes online again is never stopped. Someone technical could
-edit the code, delete the `.git` folder or `%LOCALAPPDATA%\ASX Range Scanner`, or run a fresh
+edit the code, delete the `.git` folder or `%LOCALAPPDATA%\ASXRangeScanner`, or run a fresh
 unzip, which is never connected and so never locked. Networks that block SSH (port 22) look like
 no internet, so updates wait. If GitHub ever changes its SSH host keys (pinned in
 `rangescan/selfupdate.py`), the copy can no longer check or update and simply opens as it is:
