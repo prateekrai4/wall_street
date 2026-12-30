@@ -1,4 +1,4 @@
-# ASX 300 range scanner
+# ASX 300 range scanner (change)
 
 Finds stocks in the ASX 300 that traded in repeatable flat ranges: holding above a
 support level and below a resistance level while bouncing between them. It reports
