@@ -9,3 +9,13 @@ __pycache__/
 .env
 .env.*
 .claude/settings.local.json
+
+# Left behind by Update prices; never commit (the cache holds Yahoo session cookies)
+data/prices/*.previous/
+data/prices/*.partial/
+data/prices/yfinance_cache/
+results.partial/
+results.previous/
+
+# Claude Code worktrees
+.claude/worktrees/
