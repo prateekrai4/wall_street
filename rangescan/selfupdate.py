@@ -200,7 +200,7 @@ def install_libraries(root: Path) -> bool:
     requirements = str(Path(root) / "requirements.txt")
     uv = Path(root) / "windows" / "tools" / "uv.exe"
     uv = str(uv) if uv.exists() else shutil.which("uv")
-    command = ([uv, "pip", "install", "--python", sys.executable, "-r", requirements] if uv
+    command = ([uv, "pip", "install", "--link-mode", "copy", "--python", sys.executable, "-r", requirements] if uv
                else [sys.executable, "-m", "pip", "install", "-r", requirements])
     try:
         return subprocess.run(command, cwd=root).returncode == 0
@@ -258,12 +258,24 @@ def start(root: Path, install: Callable[[Path], bool] = install_libraries) -> in
     """Check for an update; RUN to open the app, or LOCKED to show only the error."""
     root = Path(root)
     if not managed(root):
+        record = _managed_record()
+        if key_path().exists() and record.exists():
+            print(f"Updates are set up for another folder ({record.read_text().strip()}). "
+                  "Run Connect-Windows.ps1 in this folder to update this one.")
+        else:
+            print("Updates are not set up for this copy (Connect-Windows.ps1 sets them up).")
         return RUN
+    print("Checking for updates...")
     result = update(root, install)
-    if result == "updated":
-        print("Updated to the latest version.")
-    elif result == "failed":
-        print("An update could not be installed; opening the current version.")
+    messages = {
+        "updated": "Updated to the latest version.",
+        "current": "Up to date.",
+        "offline": "Could not reach GitHub; opening the current version.",
+        "busy": "Another start is already updating; opening the current version.",
+        "failed": "An update could not be installed; opening the current version.",
+    }
+    if result in messages:
+        print(messages[result])
     return LOCKED if is_locked() or switched_off(root) else RUN
 
 

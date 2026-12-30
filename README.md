@@ -110,6 +110,10 @@ commands and that repository's address.
   the key: the app shows
   only *Git error 128* and remembers it, so it stays locked offline too. Adding the same public
   key again restores it at the next start online.
+- **Never extract a zip over a connected copy:** releases arrive by themselves, and changed
+  files make Connect refuse to touch the folder. To start again, delete the app folder (keep
+  `%LOCALAPPDATA%\ASXRangeScanner`, which holds the key), extract a fresh zip of `stable`, and
+  run Setup and Connect in the new folder; the existing key is reused.
 - **Without internet** the app opens the version it has, unless it is already locked or
   switched off. A fault on that PC itself (an unreadable key file, for instance) never locks it;
   it opens the current version.

@@ -390,3 +390,17 @@ def test_a_state_folder_from_before_the_rename_is_moved_across(tmp_path):
     assert folder == tmp_path / selfupdate.APP_FOLDER and (folder / "access" / "key").read_text() == "private key"
     assert (folder / "managed_folder.txt").exists() and not (tmp_path / selfupdate.OLD_APP_FOLDER).exists()
     assert selfupdate._moved_from_old_name(tmp_path) == folder                 # nothing to move the next time
+
+
+def test_each_start_says_what_it_did(repos, tmp_path, capsys):
+    app = repos.clone()
+    selfupdate.start(app, Installs())
+    assert "Checking for updates" in capsys.readouterr().out
+    repos.write({"app.py": "v2\n"})
+    repos.release("second")
+    selfupdate.start(app, Installs())
+    assert "Updated to the latest version." in capsys.readouterr().out
+    other = tmp_path / "other"
+    _run(tmp_path, "clone", "--quiet", "-b", "stable", str(repos.remote), str(other))
+    assert selfupdate.start(other, Installs()) == selfupdate.RUN
+    assert f"set up for another folder ({app.resolve()})" in capsys.readouterr().out

@@ -103,7 +103,8 @@ if (-not (Test-Path $Python)) {
     & $Uv venv --python $PythonVersion --managed-python $Venv
     if ($LASTEXITCODE -ne 0) { Fail "Could not create the Python environment. Check the internet connection and try again." }
 }
-& $Uv pip install --python $Python -r (Join-Path $Root "requirements.txt")
+# --link-mode copy: uv cannot hard-link from its cache into a folder on another drive or a synced folder
+& $Uv pip install --link-mode copy --python $Python -r (Join-Path $Root "requirements.txt")
 if ($LASTEXITCODE -ne 0) { Fail "Could not install the app's libraries. Check the internet connection and try again." }
 & $Python -c "import pandas, numpy, streamlit, plotly, yfinance"
 if ($LASTEXITCODE -ne 0) { Fail "The libraries installed but do not load. Run Setup-Windows.ps1 again." }

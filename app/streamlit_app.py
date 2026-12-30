@@ -1198,11 +1198,11 @@ def price_bar(job: download.Job | None, running: bool):
 
 
 def main():
-    st.set_page_config(page_title="Stock Scanner", layout="wide")
+    st.set_page_config(page_title="Stock Trading Scanner", layout="wide")
     if selfupdate.locked_for_app(PROJECT_ROOT):   # a friend's copy whose access was removed or switched off
         st.error(selfupdate.LOCKED_MESSAGE)
         st.stop()
-    st.title("Stock Scanner")
+    st.title("Stock Trading Scanner")
     job, running = price_job()
     summary_path = RESULTS_DIR / "run_summary.json"
     if not summary_path.exists():
