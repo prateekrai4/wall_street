@@ -18,13 +18,13 @@ from plotly.subplots import make_subplots
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from rangescan import chartdata, data, download, pipeline, watchlist  # noqa: E402
+from rangescan import chartdata, data, download, pipeline, selfupdate, watchlist  # noqa: E402
 from rangescan.indicators import (  # noqa: E402
     TREND_FLAT_BAND, TREND_NAMES, TREND_WINDOWS, best_fit, fit_change, magnitude_cuts, rsi, sma, trend_label,
     trend_state,
 )
 from rangescan.settings import (  # noqa: E402
-    ADJUSTABLE_MINIMUMS, NAMED_OPTIONS, SHORT_MAX_SPAN, STRICT_MIN_SPAN_DAYS, STRICT_MIN_TOUCHES,
+    ADJUSTABLE_MINIMUMS, NAMED_OPTIONS, PROJECT_ROOT, SHORT_MAX_SPAN, STRICT_MIN_SPAN_DAYS, STRICT_MIN_TOUCHES,
     from_options, load_defaults,
 )
 from rangescan.strategies import REGISTRY  # noqa: E402
@@ -1135,7 +1135,16 @@ def price_job_running() -> bool:
 
 
 def start_price_job(kind: str):
-    """Start a background job and remember that this browser session started it."""
+    """Start a background job and remember that this browser session started it.
+
+    On a friend's self-updating copy, Update prices first checks the access key; a refused key
+    locks the app (the rerun then shows only the error).
+    """
+    if kind == "update" and selfupdate.managed(PROJECT_ROOT):
+        with st.spinner("Connecting..."):
+            refused = selfupdate.check_access(PROJECT_ROOT) == "refused"
+        if refused:
+            st.rerun()
     job = download.start(kind, PRICES_DIR, RESULTS_DIR)
     st.session_state.setdefault("price_jobs", set()).add(job.id)
     st.rerun()
@@ -1190,6 +1199,9 @@ def price_bar(job: download.Job | None, running: bool):
 
 def main():
     st.set_page_config(page_title="ASX Range Scanner", layout="wide")
+    if selfupdate.locked_for_app(PROJECT_ROOT):   # a friend's copy whose access was removed or switched off
+        st.error(selfupdate.LOCKED_MESSAGE)
+        st.stop()
     st.title("ASX 300 range scanner")
     job, running = price_job()
     summary_path = RESULTS_DIR / "run_summary.json"

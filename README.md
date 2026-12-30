@@ -24,37 +24,98 @@ packages runs code from them, so install from the standard package index only.
 For someone who just wants to use the app on a Windows 10 or 11 PC:
 
 1. Download the project as a zip (on GitHub: **Code**, then **Download ZIP**), right-click it,
-   choose **Extract All...**, and keep the extracted folder somewhere permanent, such as
-   Documents. The app cannot run from inside the zip.
-2. Double-click **Setup-Windows.bat**. If Windows says *Windows protected your PC*, click
-   **More info**, then **Run anyway**: the scripts are not signed. Setup needs the internet,
-   takes a few minutes the first time and needs no administrator rights (just double-click it;
-   it also works if started as administrator). It downloads uv (a Python installer) from its
-   official GitHub release into `windows/tools`, checking it against the checksum written in
-   the script, then uses uv to install Python 3.13 and the libraries in `requirements.txt` into
-   a `.venv` folder inside the project folder, and puts an **ASX Range Scanner** shortcut with a
-   rising-chart icon on the desktop. Every step is written out in `windows/setup.ps1`.
-
-   If Windows refuses to run the `.bat` file (some PCs block them and point to the Microsoft
-   Store), run the same setup from PowerShell instead: open the extracted folder, click the
-   address bar, type `powershell` and press Enter, then paste this line and press Enter:
+   choose **Extract All...**, and keep the extracted folder somewhere permanent that OneDrive
+   does not sync (for example a new folder in the user folder, rather than Documents or the
+   Desktop). The app cannot run from inside the zip.
+2. Right-click **Setup-Windows.ps1** and choose **Run with PowerShell** (double-clicking a
+   `.ps1` file only opens it in Notepad). Or open the folder, click the address bar, type
+   `powershell`, press Enter and paste:
 
    ```
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\setup.ps1
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup-Windows.ps1
    ```
 
-   If PowerShell is blocked too, the PC is probably in *S mode*, which only runs apps from the
-   Microsoft Store; the app cannot run until the PC is switched out of S mode (a free, one-way
-   change in Settings).
-3. Double-click the desktop shortcut (it starts PowerShell directly, so it works even where
-   `.bat` files are blocked). The app opens in the browser at `http://localhost:8501`;
-   the first time, press **Download prices**. A minimised *ASX Range Scanner* window in the
-   taskbar keeps the app running: close it to quit. The app only listens on that PC, not on
-   the network, and sends no usage statistics.
+   Setup needs the internet, takes a few minutes the first time and needs no administrator
+   rights (it also works if started as administrator). It downloads uv (a Python installer)
+   from its official GitHub release into `windows/tools`, checking it against the checksum
+   written in the script, then uses uv to install Python 3.13 and the libraries in
+   `requirements.txt` into a `.venv` folder inside the project folder, and puts an
+   **ASX Range Scanner** shortcut with a rising-chart icon on the desktop. Every step is
+   written out in `Setup-Windows.ps1`. If Windows blocks PowerShell itself, the PC is probably
+   in *S mode*, which only runs apps from the Microsoft Store; the app cannot run until the PC
+   is switched out of S mode (a free, one-way change in Settings). If *Smart App Control*
+   blocks a file, that PC only runs programs Microsoft already knows; see Known limitations.
+3. Double-click the desktop shortcut (it starts PowerShell directly). The app opens in the
+   browser at `http://localhost:8501`; the first time, press **Download prices**. A minimised
+   *ASX Range Scanner* window in the taskbar keeps the app running: close it to quit. The app
+   only listens on that PC, not on the network, and sends no usage statistics.
 
 To move to a newer version, download the new zip, extract it over the old folder (the `.venv`
-folder and the downloaded prices stay) and run **Setup-Windows.bat** again. Windows on ARM
+folder and the downloaded prices stay) and run **Setup-Windows.ps1** again; a copy connected as
+below updates itself instead (a newer zip extracted over it returns to the latest release at its
+next start online). Windows on ARM
 processors is untested. `windows/make_icon.py` redraws the icon.
+
+### A friend's copy that updates itself (and can be switched off)
+
+A Windows copy can also update itself from a private GitHub repository every time it starts, and
+stop working when you remove its access. It reads from its own *friend repository*, which holds
+only releases of the code: this repository's history contains price snapshots, so it is never
+shared.
+
+**Once, on your Mac**
+
+1. On GitHub, create an empty **private** repository, for example `asx-range-scanner-app`.
+2. Commit your changes on `main` (a release is `main` as committed; the script refuses to
+   release uncommitted work, files `.gitignore` leaves out, or a version without the update
+   check), then publish the first release:
+
+   ```sh
+   tools/release.sh git@github.com:you/asx-range-scanner-app.git
+   ```
+
+**Once, at your friend's PC** (after the setup above)
+
+3. Right-click **Connect-Windows.ps1** and choose **Run with PowerShell**, or in PowerShell in
+   the app folder run `powershell -NoProfile -ExecutionPolicy Bypass -File .\Connect-Windows.ps1`.
+4. Paste the repository (`you/asx-range-scanner-app`). The script downloads a portable Git
+   when Git is not installed (checked against its published checksum), makes an access key on
+   that PC (kept in
+   `%LOCALAPPDATA%\ASX Range Scanner\access`, never in the app folder), shows its public half,
+   copies it and opens the repository's **Add deploy key** page.
+5. Sign in to GitHub there, give the key a title, paste it, leave **Allow write access**
+   unticked and click **Add key**. Back in the window, press Enter. When GitHub accepts the key,
+   the folder becomes a copy of the repository's `stable` branch; the downloaded prices stay.
+   Keep a copy of the public key line it showed, to restore access later.
+
+**From then on**
+
+- **Release an update:** `tools/release.sh git@github.com:you/asx-range-scanner-app.git`. Each
+  release is one commit of this repository's `main` files (no history, no prices) on top of the
+  last; your friend's copy picks it up at its next start, reinstalling libraries when
+  `requirements.txt` changed and staying on the previous release if that fails.
+- **Switch it off:** `tools/release.sh … --switch-off` releases a `SWITCHED_OFF` file: at its
+  next start the app shows only *Git error 128*, and stays that way offline. It keeps checking
+  for updates, so `tools/release.sh … --switch-on` (or any normal release) turns it back on.
+  The copy must start once online for either to arrive.
+- **Cut off access:** delete the deploy key (repository **Settings**, **Deploy keys**). At the
+  next start with internet, or the next **Download prices** or **Update prices**, GitHub refuses
+  the key: the app shows
+  only *Git error 128* and remembers it, so it stays locked offline too. Adding the same public
+  key again restores it at the next start online.
+- **Without internet** the app opens the version it has, unless it is already locked or
+  switched off. A fault on that PC itself (an unreadable key file, for instance) never locks it;
+  it opens the current version.
+
+Limits: the lock lives in the app on someone else's PC, so it stops normal use, not a
+determined person. A copy that never goes online again is never stopped. Someone technical could
+edit the code, delete the `.git` folder or `%LOCALAPPDATA%\ASX Range Scanner`, or run a fresh
+unzip, which is never connected and so never locked. Networks that block SSH (port 22) look like
+no internet, so updates wait. If GitHub ever changes its SSH host keys (pinned in
+`rangescan/selfupdate.py`), the copy can no longer check or update and simply opens as it is:
+update the keys, release, and set the copy up again from a fresh zip and one connect. The friend also receives this README and the code, so they can read how the lock
+works. Only the deploy key, never your own GitHub login, is on that PC, and it can only read the
+friend repository.
 
 Prices are not kept in Git, because Yahoo's data is licensed for personal use only. A fresh
 copy of the project opens on the **Download prices** screen: press it to fetch five years of
@@ -466,6 +527,12 @@ stock panels, splits and chart markers, with no change to the app.
 
 ## Known limitations
 
+- **Smart App Control (Windows 11).** It blocks programs and libraries Microsoft does not
+  already know and that are not signed. The Python build uv downloads and some library files
+  may be among them, and the Windows setup cannot get round it: on such a PC the app only runs
+  with Smart App Control turned off (Settings, Privacy & security, Windows Security, App &
+  browser control). On many Windows 11 versions it cannot then be turned back on without
+  resetting Windows, so that is the PC owner's decision.
 - **Survivorship bias.** Stocks delisted before the download have no history, so they
   are skipped.
 - **Reversing spikes.** These need the next day's price to identify, so the most recent

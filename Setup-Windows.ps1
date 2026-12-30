@@ -1,4 +1,6 @@
-# One-time setup of the ASX Range Scanner on Windows. Double-click Setup-Windows.bat to run it.
+# One-time setup of the ASX Range Scanner on Windows. Right-click this file and choose
+# "Run with PowerShell" (double-clicking a .ps1 file only opens it in Notepad). Or, in PowerShell
+# in this folder: powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup-Windows.ps1
 #
 # Everything happens inside your own user account; no administrator rights are needed (and it
 # works the same if the window was started as administrator):
@@ -16,7 +18,7 @@
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Windows PowerShell's progress bar makes downloads very slow
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12   # GitHub needs TLS 1.2
-$Root = Split-Path -Parent $PSScriptRoot
+$Root = $PSScriptRoot
 $PythonVersion = "3.13"
 $AppName = "ASX Range Scanner"
 # uv release and the SHA-256 checksums GitHub publishes for its Windows zips
@@ -30,6 +32,7 @@ function Step($text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cya
 function Fail($text) {
     Write-Host ""
     Write-Host $text -ForegroundColor Red
+    Read-Host "Press Enter to close"   # a script run from the right-click menu closes its window at the end
     exit 1
 }
 
@@ -38,13 +41,13 @@ Write-Host "Setting up the $AppName in $Root"
 $Identity = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if ($Identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     Write-Host ("Note: this window is running as administrator. That is not needed; next time just " +
-                "double-click Setup-Windows.bat. Carrying on.") -ForegroundColor Yellow
+                "run Setup-Windows.ps1 from the right-click menu. Carrying on.") -ForegroundColor Yellow
 }
 
 # 1. The folder must be extracted, and complete
 if ($Root -like "*\AppData\Local\Temp\*") {
     Fail ("This is running from inside the zip file. Right-click the zip, choose 'Extract All...', " +
-          "open the extracted folder and double-click Setup-Windows.bat again.")
+          "open the extracted folder and run Setup-Windows.ps1 again.")
 }
 if (-not (Test-Path (Join-Path $Root "app\streamlit_app.py"))) {
     Fail "Could not find app\streamlit_app.py. Keep all the folders from the zip together and try again."
@@ -95,13 +98,13 @@ if (-not (Test-Path $Python)) {
 & $Uv pip install --python $Python -r (Join-Path $Root "requirements.txt")
 if ($LASTEXITCODE -ne 0) { Fail "Could not install the app's libraries. Check the internet connection and try again." }
 & $Python -c "import pandas, numpy, streamlit, plotly, yfinance"
-if ($LASTEXITCODE -ne 0) { Fail "The libraries installed but do not load. Run Setup-Windows.bat again." }
+if ($LASTEXITCODE -ne 0) { Fail "The libraries installed but do not load. Run Setup-Windows.ps1 again." }
 
 # 4. Desktop shortcut
 Step "Adding the desktop shortcut"
 $Desktop = [Environment]::GetFolderPath("Desktop")
 $Link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $Desktop "$AppName.lnk"))
-# Starts PowerShell itself rather than Start-Windows.bat, so it works on PCs that block .bat files
+# Starts PowerShell itself, so it works on PCs that block .bat files
 $Link.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
 $Link.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $Root 'windows\start.ps1')`""
 $Link.WorkingDirectory = $Root
