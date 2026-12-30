@@ -27,3 +27,6 @@ data/prices/yahoo_daily_5y/
 data/prices/download_report.json
 results/*.csv
 results/run_summary.json
+
+# uv, downloaded by the Windows setup
+windows/tools/

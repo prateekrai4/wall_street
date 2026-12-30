@@ -1,20 +1,30 @@
 # One-time setup of the ASX Range Scanner on Windows. Double-click Setup-Windows.bat to run it.
 #
-# Everything happens inside your own user account; no administrator rights are needed:
+# Everything happens inside your own user account; no administrator rights are needed (and it
+# works the same if the window was started as administrator):
 #   1. checks that the zip was extracted (Windows cannot run the app from inside a zip)
-#   2. installs uv, a Python installer made by Astral, with winget (Microsoft's app installer),
-#      unless uv is already there
+#   2. downloads uv, a Python installer made by Astral, from its official GitHub release into
+#      windows\tools, after checking the download against the checksum written below
+#      (skipped when uv is already installed)
 #   3. uses uv to download Python 3.13 and the app's libraries (requirements.txt) into a
 #      .venv folder inside this folder
 #   4. puts an "ASX Range Scanner" shortcut on the desktop
 #
-# It needs the internet. Downloads come from winget's catalogue (uv), uv's own Python builds,
-# and the Python package index (PyPI). Running it again is safe: it reuses what is there.
+# It needs the internet. Downloads come from GitHub (uv and uv's Python builds) and the Python
+# package index (PyPI). Running it again is safe: it reuses what is there.
 
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"   # Windows PowerShell's progress bar makes downloads very slow
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12   # GitHub needs TLS 1.2
 $Root = Split-Path -Parent $PSScriptRoot
 $PythonVersion = "3.13"
 $AppName = "ASX Range Scanner"
+# uv release and the SHA-256 checksums GitHub publishes for its Windows zips
+$UvVersion = "0.11.8"
+$UvChecksums = @{
+    "x86_64"  = "c84629a56e0706b69a47ea35862208af827cb6fbfa1d0ca763c52c67594637e8"
+    "aarch64" = "bb48716e74e4998993f15bc57a55e4d0d73ccbd27a66d7cbed37605f7c67d747"
+}
 
 function Step($text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
 function Fail($text) {
@@ -25,6 +35,11 @@ function Fail($text) {
 
 Set-Location $Root
 Write-Host "Setting up the $AppName in $Root"
+$Identity = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if ($Identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Host ("Note: this window is running as administrator. That is not needed; next time just " +
+                "double-click Setup-Windows.bat. Carrying on.") -ForegroundColor Yellow
+}
 
 # 1. The folder must be extracted, and complete
 if ($Root -like "*\AppData\Local\Temp\*") {
@@ -38,38 +53,33 @@ if (-not (Test-Path (Join-Path $Root "app\streamlit_app.py"))) {
 # scripts so Windows stops asking about them each time
 Get-ChildItem -Path $Root, (Join-Path $Root "windows") -File | Unblock-File
 
-# 2. uv
+# 2. uv: the copy in windows\tools from an earlier run, one already installed, or a fresh download
 Step "Checking for uv"
-function Find-Uv {
-    $command = Get-Command uv -ErrorAction SilentlyContinue
-    if ($command) { return $command.Source }
-    $places = @(
-        "$env:LOCALAPPDATA\Microsoft\WinGet\Links\uv.exe",
-        "$env:USERPROFILE\.local\bin\uv.exe",
-        "$env:USERPROFILE\.cargo\bin\uv.exe"
-    )
-    foreach ($place in $places) {
-        if (Test-Path $place) { return $place }
-    }
-    $packages = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages"
-    if (Test-Path $packages) {
-        $found = Get-ChildItem $packages -Filter uv.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($found) { return $found.FullName }
-    }
-    return $null
-}
-$Uv = Find-Uv
-if (-not $Uv) {
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Fail ("winget (Microsoft's App Installer) is not available on this PC. Install uv by hand from " +
-              "https://docs.astral.sh/uv/getting-started/installation/ and run Setup-Windows.bat again.")
-    }
-    Write-Host "Installing uv with winget..."
-    winget install --id astral-sh.uv --exact --silent --accept-source-agreements --accept-package-agreements
-    $Uv = Find-Uv
-    if (-not $Uv) {
-        Fail ("uv did not install. Install it by hand from https://docs.astral.sh/uv/getting-started/installation/ " +
-              "and run Setup-Windows.bat again.")
+$Tools = Join-Path $Root "windows\tools"
+$Uv = Join-Path $Tools "uv.exe"
+if (-not (Test-Path $Uv)) {
+    $installed = Get-Command uv -ErrorAction SilentlyContinue
+    if ($installed) {
+        $Uv = $installed.Source
+    } else {
+        $Arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "aarch64" } else { "x86_64" }
+        $Zip = Join-Path $env:TEMP "uv-$UvVersion-$Arch.zip"
+        $Url = "https://github.com/astral-sh/uv/releases/download/$UvVersion/uv-$Arch-pc-windows-msvc.zip"
+        Write-Host "Downloading uv $UvVersion from $Url"
+        try {
+            Invoke-WebRequest -Uri $Url -OutFile $Zip -UseBasicParsing
+        } catch {
+            Fail "Could not download uv ($($_.Exception.Message)). Check the internet connection and try again."
+        }
+        $Hash = (Get-FileHash -Path $Zip -Algorithm SHA256).Hash.ToLower()
+        if ($Hash -ne $UvChecksums[$Arch]) {
+            Remove-Item $Zip -ErrorAction SilentlyContinue
+            Fail "The uv download did not match its published checksum, so it was not used. Try again later."
+        }
+        New-Item -ItemType Directory -Force -Path $Tools | Out-Null
+        Expand-Archive -Path $Zip -DestinationPath $Tools -Force
+        Remove-Item $Zip -ErrorAction SilentlyContinue
+        if (-not (Test-Path $Uv)) { Fail "uv was downloaded but uv.exe is missing from $Tools." }
     }
 }
 Write-Host "Using uv at $Uv"
@@ -91,7 +101,9 @@ if ($LASTEXITCODE -ne 0) { Fail "The libraries installed but do not load. Run Se
 Step "Adding the desktop shortcut"
 $Desktop = [Environment]::GetFolderPath("Desktop")
 $Link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $Desktop "$AppName.lnk"))
-$Link.TargetPath = Join-Path $Root "Start-Windows.bat"
+# Starts PowerShell itself rather than Start-Windows.bat, so it works on PCs that block .bat files
+$Link.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+$Link.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $Root 'windows\start.ps1')`""
 $Link.WorkingDirectory = $Root
 $Link.Description = "Open the ASX 300 range scanner in the browser"
 $Link.IconLocation = (Join-Path $Root "windows\app.ico") + ",0"   # rising candles (windows\make_icon.py draws it)
@@ -104,5 +116,6 @@ Write-Host "Double-click '$AppName' on the desktop to open the app in your brows
 Write-Host "The first time, press 'Download prices'. To quit, close the '$AppName' window in the taskbar."
 $answer = Read-Host "Open the app now? [Y/n]"
 if ($answer -eq "" -or $answer -match "^[Yy]") {
-    Start-Process (Join-Path $Root "Start-Windows.bat") -WindowStyle Minimized
+    Start-Process powershell.exe -WindowStyle Minimized -ArgumentList @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$(Join-Path $Root 'windows\start.ps1')`"")
 }
