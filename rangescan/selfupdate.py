@@ -288,8 +288,13 @@ def _make_key() -> None:
     windows_tools = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
     keygen = windows_tools / "OpenSSH" / "ssh-keygen.exe"
     keygen = str(keygen) if os.name == "nt" and keygen.exists() else "ssh-keygen"
-    subprocess.run([keygen, "-q", "-t", "ed25519", "-N", "", "-C", f"asx-range-scanner {platform.node()}",
-                    "-f", str(key_path())], check=True)
+    try:
+        made = subprocess.run([keygen, "-q", "-t", "ed25519", "-N", "", "-C", f"asx-range-scanner {platform.node()}",
+                               "-f", str(key_path())], capture_output=True, text=True)
+    except OSError as err:
+        raise RuntimeError(f"could not run ssh-keygen ({err})") from err
+    if made.returncode != 0 or not key_path().exists():
+        raise RuntimeError((made.stderr or made.stdout or "ssh-keygen gave no reason").strip())
     if os.name == "nt":   # Windows' ssh refuses a key other accounts can read
         subprocess.run([str(windows_tools / "icacls.exe"), str(key_path()), "/inheritance:r", "/grant:r",
                         f"{os.environ.get('USERNAME', '')}:F"], capture_output=True)
@@ -303,6 +308,14 @@ def _copy_to_clipboard(text: str) -> bool:
         return subprocess.run(command, input=text, text=True).returncode == 0
     except OSError:
         return False
+
+
+def _sandboxed_python() -> str | None:
+    """The Microsoft Store's Python hides app-data files from other programs, so ssh could never find the key."""
+    if any(mark in sys.base_prefix for mark in ("WindowsApps", "PythonSoftwareFoundation")):
+        return ("This copy runs on the Microsoft Store's Python, which hides the access key from ssh. "
+                "Run Setup-Windows.ps1 again (it rebuilds the environment with uv's own Python), then this again.")
+    return None
 
 
 def _connect_blocker(root: Path, url: str) -> str | None:
@@ -327,13 +340,17 @@ def connect(root: Path, repository: str, make_key: Callable[[], None] = _make_ke
     except ValueError as err:
         print(err)
         return 1
-    blocker = _connect_blocker(root, url)
+    blocker = _connect_blocker(root, url) or _sandboxed_python()
     if blocker:
         print(blocker)
         return 1
     _write_known_hosts()
     if not key_path().exists():
-        make_key()
+        try:
+            make_key()
+        except (RuntimeError, subprocess.CalledProcessError) as err:
+            print(f"Could not make the access key in {key_path().parent}: {err}")
+            return 1
     public = Path(str(key_path()) + ".pub").read_text().strip()
 
     page = f"https://github.com/{name}/settings/keys/new" if name else None

@@ -91,8 +91,16 @@ Write-Host "Using uv at $Uv"
 Step "Installing Python $PythonVersion and the app's libraries (a few minutes the first time)"
 $Venv = Join-Path $Root ".venv"
 $Python = Join-Path $Venv "Scripts\python.exe"
+# The Microsoft Store's Python runs in a sandbox that hides the app's settings folder from other
+# programs (such as ssh-keygen), so the app always uses uv's own Python. An environment an earlier
+# setup built on the Store's Python is rebuilt.
+$VenvConfig = Join-Path $Venv "pyvenv.cfg"
+if ((Test-Path $VenvConfig) -and ((Get-Content $VenvConfig -Raw) -match "WindowsApps|PythonSoftwareFoundation")) {
+    Write-Host "Rebuilding the Python environment: it was made with the Microsoft Store's Python."
+    Remove-Item -Recurse -Force $Venv
+}
 if (-not (Test-Path $Python)) {
-    & $Uv venv --python $PythonVersion $Venv
+    & $Uv venv --python $PythonVersion --managed-python $Venv
     if ($LASTEXITCODE -ne 0) { Fail "Could not create the Python environment. Check the internet connection and try again." }
 }
 & $Uv pip install --python $Python -r (Join-Path $Root "requirements.txt")

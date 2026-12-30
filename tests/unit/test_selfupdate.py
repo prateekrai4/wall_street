@@ -349,3 +349,33 @@ def test_the_command_line(monkeypatch, capsys):
     assert [c[0] for c in calls] == ["start", "connect"] and calls[1][1] == "you/app"
     assert calls[0][1] == Path(selfupdate.__file__).resolve().parents[1]
     assert selfupdate.main(["connect"]) == 2 and "Usage" in capsys.readouterr().out
+
+
+def test_connect_explains_a_key_that_cannot_be_made(tmp_path, capsys):
+    folder = tmp_path / "unzipped"
+    folder.mkdir()
+
+    def fails():
+        raise RuntimeError('Saving key "C:/x/key" failed: No such file or directory')
+
+    assert selfupdate.connect(folder, "you/asx-app", make_key=fails, ask=lambda p: pytest.fail("asked"),
+                              open_page=lambda page: pytest.fail("opened"), install=Installs()) == 1
+    assert "Could not make the access key" in capsys.readouterr().out and not (folder / ".git").exists()
+
+
+def test_connect_refuses_the_microsoft_store_python(monkeypatch, tmp_path, capsys):
+    folder = tmp_path / "unzipped"
+    folder.mkdir()
+    store = r"C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.1_x64__qbz5n2kfra8p0"
+    monkeypatch.setattr(selfupdate.sys, "base_prefix", store)
+    assert selfupdate.connect(folder, "you/asx-app", make_key=lambda: pytest.fail("key made"),
+                              ask=lambda p: pytest.fail("asked"), open_page=lambda page: None,
+                              install=Installs()) == 1
+    assert "Microsoft Store's Python" in capsys.readouterr().out
+
+
+def test_the_real_key_maker_reports_ssh_keygen_s_message(monkeypatch):
+    monkeypatch.setattr(selfupdate.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(
+        a, 1, "", 'Saving key "C:/x/key" failed: No such file or directory\n'))
+    with pytest.raises(RuntimeError, match="Saving key"):
+        selfupdate._make_key()
