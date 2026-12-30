@@ -38,6 +38,7 @@ SWITCH_OFF = "SWITCHED_OFF"
 LOCKED_MESSAGE = "Git error 128"
 RUN, LOCKED = 0, 10                  # exit codes of `start`
 APP_FOLDER = "ASXRangeScanner"      # no spaces: the key path goes through ssh-keygen, ssh and a shell
+OLD_APP_FOLDER = "ASX Range Scanner"  # where versions before the rename kept it
 STALE_SECONDS = 600                  # a Git or update lock older than this was left by a crash
 # GitHub's published SSH host keys (https://api.github.com/meta), so a connection is never made to
 # anything pretending to be GitHub, and nothing is ever accepted on first sight
@@ -64,8 +65,19 @@ def state_dir() -> Path:
     if os.environ.get("RANGESCAN_STATE_DIR"):
         return Path(os.environ["RANGESCAN_STATE_DIR"])
     if os.name == "nt":
-        return Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / APP_FOLDER
+        return _moved_from_old_name(Path(os.environ.get("LOCALAPPDATA", str(Path.home()))))
     return Path.home() / ".local" / "state" / "asx-range-scanner"
+
+
+def _moved_from_old_name(base: Path) -> Path:
+    """The state folder under `base`, first moving one an earlier version made as "ASX Range Scanner"."""
+    folder, old = base / APP_FOLDER, base / OLD_APP_FOLDER
+    if old.is_dir() and not folder.exists():
+        try:
+            old.rename(folder)
+        except OSError:
+            return old
+    return folder
 
 
 def key_path() -> Path:

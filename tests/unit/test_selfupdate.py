@@ -379,3 +379,14 @@ def test_the_real_key_maker_reports_ssh_keygen_s_message(monkeypatch):
         a, 1, "", 'Saving key "C:/x/key" failed: No such file or directory\n'))
     with pytest.raises(RuntimeError, match="Saving key"):
         selfupdate._make_key()
+
+
+def test_a_state_folder_from_before_the_rename_is_moved_across(tmp_path):
+    old = tmp_path / selfupdate.OLD_APP_FOLDER / "access"
+    old.mkdir(parents=True)
+    (old / "key").write_text("private key")
+    (tmp_path / selfupdate.OLD_APP_FOLDER / "managed_folder.txt").write_text("C:/app")
+    folder = selfupdate._moved_from_old_name(tmp_path)
+    assert folder == tmp_path / selfupdate.APP_FOLDER and (folder / "access" / "key").read_text() == "private key"
+    assert (folder / "managed_folder.txt").exists() and not (tmp_path / selfupdate.OLD_APP_FOLDER).exists()
+    assert selfupdate._moved_from_old_name(tmp_path) == folder                 # nothing to move the next time
