@@ -58,27 +58,34 @@ processors is untested. `windows/make_icon.py` redraws the icon.
 
 ### A friend's copy that updates itself (and can be switched off)
 
-A Windows copy can also update itself from a private GitHub repository every time it starts, and
-stop working when you remove its access. It reads from its own *friend repository*, which holds
-only releases of the code: this repository's history contains price snapshots, so it is never
-shared.
+A Windows copy can also update itself every time it starts from the `stable` branch of a private
+GitHub repository, and stop working when you remove its access. `stable` holds only *releases*:
+each one is a snapshot of `main`'s files, with no history and no prices, made by
+`tools/release.sh`. The friend's copy only ever downloads `stable`.
+
+`stable` lives in this repository (`prateekrai4/wall_street`). A GitHub deploy key cannot be
+limited to one branch, though, so the key on the friend's PC could also read `main` and this
+repository's whole history, which includes the 27 and 29 Dec 2026 Yahoo price snapshots; that
+is accepted. Releasing to a separate empty private repository instead avoids it, with the same
+commands and that repository's address.
 
 **Once, on your Mac**
 
-1. On GitHub, create an empty **private** repository, for example `asx-range-scanner-app`.
-2. Commit your changes on `main` (a release is `main` as committed; the script refuses to
+1. Commit your changes on `main` (a release is `main` as committed; the script refuses to
    release uncommitted work, files `.gitignore` leaves out, or a version without the update
    check), then publish the first release:
 
    ```sh
-   tools/release.sh git@github.com:you/asx-range-scanner-app.git
+   tools/release.sh git@github.com:prateekrai4/wall_street.git
    ```
+2. Download the friend's zip from that release: on GitHub, switch the branch to `stable`, then
+   **Code**, **Download ZIP**.
 
 **Once, at your friend's PC** (after the setup above)
 
 3. Right-click **Connect-Windows.ps1** and choose **Run with PowerShell**, or in PowerShell in
    the app folder run `powershell -NoProfile -ExecutionPolicy Bypass -File .\Connect-Windows.ps1`.
-4. Paste the repository (`you/asx-range-scanner-app`). The script downloads a portable Git
+4. Paste the repository (`prateekrai4/wall_street`). The script downloads a portable Git
    when Git is not installed (checked against its published checksum), makes an access key on
    that PC (kept in
    `%LOCALAPPDATA%\ASXRangeScanner\access`, never in the app folder), shows its public half,
@@ -90,7 +97,7 @@ shared.
 
 **From then on**
 
-- **Release an update:** `tools/release.sh git@github.com:you/asx-range-scanner-app.git`. Each
+- **Release an update:** `tools/release.sh git@github.com:prateekrai4/wall_street.git`. Each
   release is one commit of this repository's `main` files (no history, no prices) on top of the
   last; your friend's copy picks it up at its next start, reinstalling libraries when
   `requirements.txt` changed and staying on the previous release if that fails.
