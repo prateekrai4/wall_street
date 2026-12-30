@@ -1,0 +1,7 @@
+# The exact library versions the app is tested with (Python 3.13). The Windows setup installs these;
+# on another system: .venv/bin/pip install -r requirements.txt
+pandas==3.1.2
+numpy==2.5.5
+streamlit==1.69.0
+plotly==7.3.0
+yfinance==1.9.0

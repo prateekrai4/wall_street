@@ -476,3 +476,19 @@ def test_update_runs_the_real_scan_on_downloaded_prices(monkeypatch, tmp_path):
     assert all((results / name).exists() for name in download.RESULT_FILES)
     for c in codes:
         pd.testing.assert_frame_equal(data.load_prices(prices, c), data.load_prices(data.DEFAULT_PRICES_DIR, c))
+
+
+def test_a_code_that_is_a_reserved_windows_name_gets_a_safe_file_name(monkeypatch, tmp_path):
+    """PRN (Perenti) cannot be a file name on Windows, so it is written and read as PRN_.csv."""
+    assert data.price_path(tmp_path, "PRN") == tmp_path / "PRN_.csv"
+    assert data.price_path(tmp_path, "BHP") == tmp_path / "BHP.csv"
+    legacy = tmp_path / "PRN.csv"                         # written before the rule, on a Mac
+    legacy.write_text("Date\n")
+    assert data.price_path(tmp_path, "PRN") == (legacy if download.os.name != "nt" else tmp_path / "PRN_.csv")
+    universe = tmp_path / "universe.csv"
+    pd.DataFrame({"asx_code": ["PRN", "BHP"], "yahoo_symbol": ["PRN.AX", "BHP.AX"]}).to_csv(universe, index=False)
+    monkeypatch.setattr(download, "fetch_batch", FakeYahoo({"PRN.AX": _raw("PRN"), "BHP.AX": _raw("BHP")}))
+    prices = tmp_path / "prices" / "daily"
+    assert download.download(prices, universe).ok
+    assert sorted(p.name for p in prices.glob("*.csv")) == ["BHP.csv", "PRN_.csv"]
+    assert len(data.load_prices(prices, "PRN")) == len(_raw("PRN"))

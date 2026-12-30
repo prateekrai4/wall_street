@@ -1,0 +1,3 @@
+# Windows double-click scripts keep their CRLF line endings byte for byte, in Git and in GitHub's zip
+*.bat -text
+*.ico binary

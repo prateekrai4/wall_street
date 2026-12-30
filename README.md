@@ -12,12 +12,36 @@ and licensed for personal use only.
 
 ```sh
 python3.13 -m venv .venv
-.venv/bin/pip install pandas numpy streamlit plotly yfinance pytest
+.venv/bin/pip install -r requirements.txt pytest
 ```
 
-`yfinance` is listed as a dependency but is only used to download prices; the app starts and
-works on existing prices without it. Installing
+`requirements.txt` pins the exact library versions the app is tested with. `yfinance` is only
+used to download prices; the app starts and works on existing prices without it. Installing
 packages runs code from them, so install from the standard package index only.
+
+### Windows, from the zip
+
+For someone who just wants to use the app on a Windows 10 or 11 PC:
+
+1. Download the project as a zip (on GitHub: **Code**, then **Download ZIP**), right-click it,
+   choose **Extract All...**, and keep the extracted folder somewhere permanent, such as
+   Documents. The app cannot run from inside the zip.
+2. Double-click **Setup-Windows.bat**. If Windows says *Windows protected your PC*, click
+   **More info**, then **Run anyway**: the scripts are not signed. Setup needs the internet,
+   takes a few minutes the first time and needs no administrator rights. It installs uv (a
+   Python installer) with winget, then Python 3.13 and the libraries in `requirements.txt` into
+   a `.venv` folder inside the project folder, and puts an **ASX Range Scanner** shortcut with a
+   rising-chart icon on the desktop. Every step is written out in `windows/setup.ps1`.
+3. Double-click the desktop shortcut. The app opens in the browser at `http://localhost:8501`;
+   the first time, press **Download prices**. A minimised *ASX Range Scanner* window in the
+   taskbar keeps the app running: close it to quit. The app only listens on that PC, not on
+   the network, and sends no usage statistics.
+
+To move to a newer version, download the new zip, extract it over the old folder (the `.venv`
+folder and the downloaded prices stay) and run **Setup-Windows.bat** again. Without winget
+(some older Windows 10 installs), install uv by hand from
+<https://docs.astral.sh/uv/getting-started/installation/> first. Windows on ARM processors
+is untested. `windows/make_icon.py` redraws the icon.
 
 Prices are not kept in Git, because Yahoo's data is licensed for personal use only. A fresh
 copy of the project opens on the **Download prices** screen: press it to fetch five years of

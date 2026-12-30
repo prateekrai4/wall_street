@@ -216,7 +216,7 @@ def download(prices_dir: Path | str, universe_path: Path | str = data.DEFAULT_UN
         _note(progress, 0.85, "Saving prices and analysing them")
         staging.mkdir(parents=True)
         for symbol, frame in frames.items():
-            frame.to_csv(staging / f"{codes[symbol]}.csv", lineterminator="\n")
+            frame.to_csv(data.price_path(staging, codes[symbol]), lineterminator="\n")
         report = {"run_timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                   "period": PERIOD, "interval": INTERVAL, "requested": len(symbols), "succeeded": len(frames),
                   "failed": failed, "latest_date": latest}
