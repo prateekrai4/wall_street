@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.DS_Store
+.env
+.env.*
+.claude/settings.local.json
+
+# Left behind by Update prices; never commit (the cache holds Yahoo session cookies)
+data/prices/*.previous/
+data/prices/*.partial/
+data/prices/yfinance_cache/
+results.partial/
+results.previous/
+
+# Claude Code worktrees
+.claude/worktrees/
+
+# Yahoo Finance prices are for personal use only, so they and everything computed from them stay
+# out of Git; a fresh copy opens on the Download prices screen, which fetches them and runs the scan.
+# results/calibration/ stays tracked: the scan needs the calibrated settings.
+data/prices/yahoo_daily_5y/
+data/prices/download_report.json
+results/*.csv
+results/run_summary.json
+
+# uv, downloaded by the Windows setup
+windows/tools/
