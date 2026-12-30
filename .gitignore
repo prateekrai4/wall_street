@@ -19,3 +19,11 @@ results.previous/
 
 # Claude Code worktrees
 .claude/worktrees/
+
+# Yahoo Finance prices are for personal use only, so they and everything computed from them stay
+# out of Git; a fresh copy opens on the Download prices screen, which fetches them and runs the scan.
+# results/calibration/ stays tracked: the scan needs the calibrated settings.
+data/prices/yahoo_daily_5y/
+data/prices/download_report.json
+results/*.csv
+results/run_summary.json

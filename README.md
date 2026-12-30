@@ -19,8 +19,10 @@ python3.13 -m venv .venv
 works on existing prices without it. Installing
 packages runs code from them, so install from the standard package index only.
 
-A snapshot of the prices (downloaded on 27 Dec 2026) is committed in `data/`. The app's
-**Update prices** button replaces it with the latest prices; see *Updating prices*.
+Prices are not kept in Git, because Yahoo's data is licensed for personal use only. A fresh
+copy of the project opens on the **Download prices** screen: press it to fetch five years of
+daily prices from Yahoo and run the scan (about two minutes). After that, **Update prices**
+refreshes them; see *Updating prices*.
 
 ## Run
 
@@ -113,16 +115,17 @@ The app reads its folders from `RANGESCAN_PRICES_DIR` and `RANGESCAN_RESULTS_DIR
 are set, so it can also run against other folders, for example empty ones to try a first
 download.
 
-**In this repository, and every clone of it, an update rewrites committed files.** The
-27 Dec 2026 snapshot in
-`data/prices/yahoo_daily_5y/` and the files in `results/` are tracked by Git, so after an
-update Git shows hundreds of changed files. Git can restore the snapshot. Yahoo's prices are
-for personal use only: do not commit the new prices to a repository others can see, never
-push them publicly, and do not commit the untracked `yahoo_daily_5y.previous/`,
-`yahoo_daily_5y.partial/`, `results.partial/`, `results.previous/` or `yfinance_cache/`
-folders (the cache holds Yahoo session cookies). `results.previous/` only stays behind if an
-update could not move the old results back; the app then names it, and refuses to update
-again until its files are moved back into `results/` or the folder is deleted.
+**Prices and results stay out of Git.** Yahoo's prices are for personal use only, so
+`.gitignore` leaves out the prices (`data/prices/yahoo_daily_5y/`, `download_report.json`),
+everything computed from them (`results/*.csv`, `results/run_summary.json`), and the
+`yahoo_daily_5y.previous/`, `yahoo_daily_5y.partial/`, `results.partial/`,
+`results.previous/` and `yfinance_cache/` folders (the cache holds Yahoo session cookies).
+Each copy downloads its own prices. The calibrated settings in `results/calibration/` stay in
+Git, because the scan needs them. Commits made before this change still contain the 27 and
+29 Dec 2026 price snapshots, so this repository's history must not be shared publicly.
+`results.previous/` only stays behind if an update could not move the old results back; the
+app then names it, and refuses to update again until its files are moved back into
+`results/` or the folder is deleted.
 
 ## Live watchlist
 
@@ -416,5 +419,5 @@ stock panels, splits and chart markers, with no change to the app.
 
 ```sh
 .venv/bin/python -B -m pytest -p no:cacheprovider -q tests/unit
-.venv/bin/python -B -m pytest -p no:cacheprovider -q tests/acceptance   # needs results/ first
+.venv/bin/python -B -m pytest -p no:cacheprovider -q tests/acceptance   # needs prices and results
 ```
