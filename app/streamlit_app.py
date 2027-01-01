@@ -36,6 +36,7 @@ from rangescan.strategies.base import (  # noqa: E402
 RESULTS_DIR = Path(os.environ.get("RANGESCAN_RESULTS_DIR", pipeline.DEFAULT_OUT))
 PRICES_DIR = Path(os.environ.get("RANGESCAN_PRICES_DIR", data.DEFAULT_PRICES_DIR))
 
+ALL_INDUSTRIES = "All industries"
 LONG_HORIZON_LABEL = "Long (250+ trading days)"
 # Candle views regroup the daily bars for display only; detection always uses daily bars.
 CHART_VIEWS = {"Daily": None, "Weekly": "W-FRI", "Monthly": "ME", "Yearly": "YE"}
@@ -69,7 +70,8 @@ OPTION_HELP = {
 # Allowed (min, max) for options that are not simply "at least 1"
 OPTION_BOUNDS = {"min_span_days": (STRICT_MIN_SPAN_DAYS, SHORT_MAX_SPAN)}
 TABLE_COLUMNS = {
-    "rank": "Rank", "asx_code": "Code", "company_name": "Company", "score": "Reliability score",
+    "rank": "Rank", "asx_code": "Code", "company_name": "Company", "industry": "Industry",
+    "score": "Reliability score",
     "hold_rate": "Hold rate", "holds": "Holds", "tests": "Tests", "ranges": "Ranges",
     "time_in_range": "Time in range", "open_ranges": "Open now", "latest_support": "Latest support",
     "latest_resistance": "Latest resistance", "latest_status": "Latest status",
@@ -145,6 +147,12 @@ def load_results(results_dir: str, stamp: float):
 def load_names() -> dict:
     universe = data.load_universe()
     return dict(zip(universe["asx_code"], universe["company_name"]))
+
+
+@st.cache_data(show_spinner=False)
+def load_industries() -> dict:
+    universe = data.load_universe()
+    return dict(zip(universe["asx_code"], universe["industry"]))
 
 
 @st.cache_data(show_spinner=False)
@@ -247,6 +255,7 @@ def screener_table(ranges: pd.DataFrame, scores: pd.DataFrame, horizon: str) -> 
     for col in PRICE_STAT_COLUMNS:
         table[col] = table["asx_code"].map(stats[col])
     table["company_name"] = table["asx_code"].map(load_names())
+    table["industry"] = table["asx_code"].map(load_industries())
     for col in ("rank", "holds", "tests", "ranges", "open_ranges"):
         table[col] = table[col].astype("Int64")   # whole numbers, blank for stocks that were not analysed
     table = table.sort_values(["rank", "asx_code"], na_position="last")
@@ -534,7 +543,8 @@ def settings_panel(summary: dict):
 def stock_detail(ranges: pd.DataFrame, table: pd.DataFrame, summary: dict):
     codes = table["Code"].tolist()
     # The first visit starts on the top-ranked row; after that the choice stays when the horizon changes
-    if "stock" not in st.session_state:
+    # (or the industry, when the stock is in it)
+    if st.session_state.get("stock") not in codes:
         st.session_state["stock"] = codes[0]
     code = st.selectbox("Stock", sorted(codes), key="stock", format_func=lambda c: f"{c} - {load_names().get(c, '')}",
                         help="Any stock in the table above. Type a code or name to search.")
@@ -678,12 +688,30 @@ def stock_chart(code: str, stock_ranges: pd.DataFrame, prefix: str = "", table_c
     st.dataframe(stock_ranges[list(table_columns)], hide_index=True, width="stretch")
 
 
-def screener(ranges: pd.DataFrame, scores: pd.DataFrame, summary: dict):
+def industry_picker() -> set[str] | None:
+    """The industry chosen above the tabs, as its stock codes; None for all industries."""
+    industries = load_industries()
+    chosen = st.columns([2, 3])[0].selectbox(
+        "Industry", [ALL_INDUSTRIES, *sorted(set(industries.values()))], key="industry",
+        help="Show only one industry (ASX's GICS industry groups) in all three tabs.")
+    return None if chosen == ALL_INDUSTRIES else {c for c, name in industries.items() if name == chosen}
+
+
+def in_codes(table: pd.DataFrame, codes: set[str] | None, column: str = "asx_code") -> pd.DataFrame:
+    """The rows for the chosen industry's stocks, or every row when no industry is chosen."""
+    return table if codes is None else table[table[column].isin(codes)]
+
+
+def screener(ranges: pd.DataFrame, scores: pd.DataFrame, summary: dict, industry: set[str] | None = None):
     triggers = summary["return_triggers"]
+    analysed, listed = summary["processed"], summary["universe_size"]
+    if industry is not None:
+        ranges = in_codes(ranges, industry)
+        analysed, listed = in_codes(scores, industry)["asx_code"].nunique(), len(industry)
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Stocks analysed", f"{summary['processed']} / {summary['universe_size']}")
-    c2.metric("Confirmed ranges", summary["ranges_total"])
-    c3.metric("Short / long", f"{summary['ranges_by_horizon']['short']} / {summary['ranges_by_horizon']['long']}")
+    c1.metric("Stocks analysed", f"{analysed} / {listed}")
+    c2.metric("Confirmed ranges", len(ranges))
+    c3.metric("Short / long", " / ".join(str(int((ranges["horizon"] == h).sum())) for h in ("short", "long")))
     c4.metric("Return triggers", "Fired" if triggers["any_fired"] else "None fired")
     if triggers["any_fired"]:
         st.warning("A return trigger from the Shape Brief fired: " +
@@ -692,9 +720,12 @@ def screener(ranges: pd.DataFrame, scores: pd.DataFrame, summary: dict):
     horizon = st.columns([2, 3])[0].selectbox("Horizon", ["short", "long"], format_func=horizon_labels(summary).get,
                                               key="horizon")
 
-    table = screener_table(ranges, scores, horizon)
+    # Ranks and trend grades still compare each stock with the whole ASX 300
+    table = in_codes(screener_table(ranges, scores, horizon), industry, "Code")
     st.caption(
-        "Every stock with a price file is listed. Reliability score = Wilson lower bound (z = 1.645, the lower end "
+        ("Every stock with a price file is listed. " if industry is None else
+         "Only the chosen industry is listed; ranks and trend grades are still against every stock. ") +
+        "Reliability score = Wilson lower bound (z = 1.645, the lower end "
         "of a two-sided 90% interval) of the pooled post-confirmation hold rate. Ties break on time in range, then "
         "number of ranges. Fewer than 2 tests = insufficient evidence: ranked last, with no score. Stocks with under "
         f"{pipeline.MIN_HISTORY_DAYS} trading days of history were not analysed, so their statistics are blank. "
@@ -718,7 +749,7 @@ def screener(ranges: pd.DataFrame, scores: pd.DataFrame, summary: dict):
         },
     )
     if table.empty:
-        st.info("No price files found, so there are no stocks to list.")
+        st.info("No price files found for these stocks, so there are no stocks to list.")
     else:
         stock_detail(ranges, table, summary)
     with st.expander("Skipped stocks and data coverage"):
@@ -746,7 +777,7 @@ def detected_ranges(ranges: pd.DataFrame, scores: pd.DataFrame, stocks: pd.DataF
     record = record.rename(columns={"score": "stock_score", "hold_rate": "stock_hold_rate",
                                     "tests": "stock_tests", "ranges": "stock_ranges"})
     table = table.merge(record, on=["asx_code", "horizon"], how="left")
-    close = table["asx_code"].map(stocks.set_index("asx_code")["last_close"])
+    close = table["asx_code"].map(stocks.set_index("asx_code")["last_close"]).astype(float)   # an empty table maps to text
     table["position"] = (close - table["support"]) / (table["resistance"] - table["support"])
     table["company_name"] = table["asx_code"].map(load_names())
     return table.sort_values(["confirmation_date", "asx_code"], ascending=[False, True]).reset_index(drop=True)
@@ -771,12 +802,15 @@ def watch_table(caption: str, table: pd.DataFrame, columns: dict, key: str, colu
     _pick(event, key, table["asx_code"].tolist())
 
 
-def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame):
+def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame, industry: set[str] | None = None):
     stocks = load_watchlist(str(PRICES_DIR), _prices_stamp())
     if stocks.empty:
         st.info("No usable price history in the price cache.")
         return
     as_of = stocks["price_date"].max()
+    stocks, ranges = in_codes(stocks, industry), in_codes(ranges, industry)
+    # Each industry has its own tables, so a row clicked in one is not left selected on another's stock
+    suffix = "" if industry is None else f"_{st.session_state['industry']}"
     older = int((stocks["price_date"] < as_of).sum())
     st.subheader(f"Prices as of {as_of}")
     st.caption("From the downloaded prices; Update prices at the top fetches the latest."
@@ -796,18 +830,19 @@ def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame):
         with st.expander("Near 52-week high", expanded=True):
             near_high = stocks[stocks["pct_from_high"] >= -closeness]
             watch_table("stocks", near_high.sort_values(["pct_from_high", "asx_code"], ascending=[False, True]),
-                        NEAR_HIGH_COLUMNS, "wl_near_high",
+                        NEAR_HIGH_COLUMNS, f"wl_near_high{suffix}",
                         {"From high": pct, "Last close": price, "52-week high": price})
         with st.expander("Near 52-week low", expanded=True):
             near_low = stocks[stocks["pct_from_low"] <= closeness]
             watch_table("stocks", near_low.sort_values(["pct_from_low", "asx_code"]),
-                        NEAR_LOW_COLUMNS, "wl_near_low",
+                        NEAR_LOW_COLUMNS, f"wl_near_low{suffix}",
                         {"From low": pct, "Last close": price, "52-week low": price})
     with st.expander("Trend Alerts", expanded=True):
         trend_days = st.columns([2, 3])[0].slider("Trend alerts: trend changed from N trading days ago", 1,
                                                   watchlist.TREND_CHANGE_MAX, WATCHLIST_TREND_DAYS,
                                                   key="wl_trend_days")
-        changed = watchlist.trend_changes(load_trend_history(str(PRICES_DIR), _prices_stamp()), trend_days)
+        history = in_codes(load_trend_history(str(PRICES_DIR), _prices_stamp()), industry)
+        changed = watchlist.trend_changes(history, trend_days)
         changed = changed.merge(stocks[["asx_code", "company_name", "last_close"]], on="asx_code", how="left")
         ago = f"{trend_days} trading {'day' if trend_days == 1 else 'days'} ago"
         st.caption("Stocks whose Current Trend (the 20/50/200-day order) is different now from "
@@ -816,7 +851,7 @@ def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame):
                     changed.sort_values(["trend_now", "asx_code"]),
                     {"asx_code": "Code", "company_name": "Company", "trend_then": f"Trend {ago}",
                      "trend_now": "Current Trend", "last_close": "Last close"},
-                    "wl_trend_changes", {"Last close": price})
+                    f"wl_trend_changes{suffix}", {"Last close": price})
     # The panel that used to be called Trend Alerts: stocks that moved into an uptrend or downtrend,
     # with the range most relevant to each (its table and slider keep the wl_alerts / wl_alert_days keys)
     with st.expander("Range Alerts", expanded=True):
@@ -831,7 +866,7 @@ def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame):
                                   range_status=alerts["range_status"].map(RANGE_STATUS),
                                   breakout_near_entry=alerts["breakout_near_entry"].str.capitalize())
                     .sort_values(["days_ago", "asx_code"]),
-                    ALERT_COLUMNS, "wl_alerts", {"Last close": price, "Support": price, "Resistance": price})
+                    ALERT_COLUMNS, f"wl_alerts{suffix}", {"Last close": price, "Support": price, "Resistance": price})
     with st.expander("Current Detected Ranges", expanded=True):
         c1, c2, _ = st.columns([2, 2, 3])
         recent_only = c1.toggle("Recently confirmed only", value=False, key="wl_recent",
@@ -847,12 +882,12 @@ def live_watchlist(ranges: pd.DataFrame, scores: pd.DataFrame):
                         f", or broken out within the last {broken_days} trading days" if with_broken else ""),
                     detected_ranges(aged, scores, stocks, recent_days if recent_only else None,
                                     broken_days if with_broken else None),
-                    INTACT_COLUMNS, "wl_intact",
+                    INTACT_COLUMNS, f"wl_intact{suffix}",
                     {"Support": price, "Resistance": price, "Position in range": pct,
                      "Reliability score": st.column_config.NumberColumn(format="%.3f"), "Hold rate": pct})
 
     code = st.session_state.get("wl_stock")
-    if code is None:
+    if code is None or (industry is not None and code not in industry):
         st.info("Click a row in any table above to see that stock's chart.")
         return
     st.subheader(f"{code} - {names.get(code, '')}")
@@ -959,7 +994,9 @@ def stock_panels(strategy, trades: pd.DataFrame, state: dict, amount: float, cos
                                "Net profit ($)": st.column_config.NumberColumn(format="dollar")},
             )
             unticked |= set(group["trade_id"][~edited["Use"].to_numpy(dtype=bool)])
-    state["off"], state["unticked"] = off, unticked
+    # Stocks outside the chosen industry have no panel here; keep what was switched off or unticked there
+    state["off"] = off | (state["off"] - set(shown["asx_code"]))
+    state["unticked"] = unticked | (state["unticked"] - set(shown["trade_id"]))
 
 
 def backtest_summary(strategy, trades: pd.DataFrame, holdings: pd.DataFrame, counted: pd.Series,
@@ -1043,7 +1080,7 @@ def days_held_histogram(trades: pd.DataFrame, counted: pd.Series, amount: float,
 
 
 @st.fragment
-def strategy_backtest(ranges: pd.DataFrame):
+def strategy_backtest(ranges: pd.DataFrame, industry: set[str] | None = None):
     """Every registered strategy, compared, with one opened for its settings, trades and chart.
 
     Runs as a fragment, so a tick or switch reruns only this tab.
@@ -1069,6 +1106,7 @@ def strategy_backtest(ranges: pd.DataFrame):
     if state["ticks_for"] != signature:
         state["unticked"], state["ticks_for"] = set(), signature
     trades, holdings = load_trades(key, signature, str(PRICES_DIR), str(RESULTS_DIR), _backtest_stamps())
+    trades = in_codes(trades, industry)
     trades = trades.sort_values(["asx_code", "entry_date", "group"], kind="stable")   # each stock's trades in date order
     summary_area = st.container()   # filled after the panels are read, so it shows their ticks
     performers_area = st.container()
@@ -1088,6 +1126,7 @@ def strategy_backtest(ranges: pd.DataFrame):
         s_state = _strategy_state(s)
         s_trades, s_holdings = load_trades(s.key, _signature(s, s_state["params"]), str(PRICES_DIR),
                                            str(RESULTS_DIR), _backtest_stamps())
+        s_trades = in_codes(s_trades, industry)
         figures = summarise(s_trades, s_holdings, _counted(s, s_trades, s_state), amount, cost)
         rows.append({"Strategy": s.name, **{FIGURES[k]: v for k, v in figures.items()}})
     comparison.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", key="bt_comparison",
@@ -1104,6 +1143,8 @@ def strategy_backtest(ranges: pd.DataFrame):
     if not codes:
         st.info("No trades with these settings.")
         return
+    if st.session_state.get(f"bt_{key}_stock") not in codes:
+        st.session_state[f"bt_{key}_stock"] = codes[0]
     names = load_names()
     code = st.selectbox("Stock", codes, format_func=lambda c: f"{c} - {names.get(c, '')}", key=f"bt_{key}_stock")
     stock_chart(code, ranges[ranges["asx_code"] == code], prefix="bt_", table_columns=["horizon", *RANGE_TABLE_COLUMNS],
@@ -1210,13 +1251,14 @@ def main():
         return
     price_bar(job, running)
     ranges, scores, summary = load_results(str(RESULTS_DIR), _stamp(summary_path))
+    industry = industry_picker()
     screener_tab, watchlist_tab, backtest_tab = st.tabs(["Research screener", "Live watchlist", "Strategy backtest"])
     with screener_tab:
-        screener(ranges, scores, summary)
+        screener(ranges, scores, summary, industry)
     with watchlist_tab:
-        live_watchlist(ranges, scores)
+        live_watchlist(ranges, scores, industry)
     with backtest_tab:
-        strategy_backtest(ranges)
+        strategy_backtest(ranges, industry)
 
 
 main()

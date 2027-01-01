@@ -19,7 +19,27 @@ The file covers two groups:
 | ...genuine index exits | 32 |
 | ...code-change rows (same company, old ticker): `ASK` (now `SKG`) and `MFG` (now `BJY`) | 2 |
 
-Columns are `asx_code, yahoo_symbol, company_name, in_current_index, change_type, change_effective_date, source_url, notes`. `yahoo_symbol` is always `<CODE>.AX`.
+Columns are `asx_code, yahoo_symbol, company_name, in_current_index, change_type, change_effective_date, source_url, notes, industry`. `yahoo_symbol` is always `<CODE>.AX`.
+
+## Industry
+
+`industry` is the GICS industry group from ASX's official list
+(https://www.asx.com.au/asx/research/ASXListedCompanies.csv, retrieved 2026-12-30), matched by code.
+ASX had no group for 13 codes, because they were delisted, renamed or still marked "Class Pend".
+Those were filled in by hand from each company's business, so they are not an official classification:
+
+| Industry | Codes |
+|---|---|
+| Equity Real Estate Investment Trusts (REITs) | ASK, DGT, NSR |
+| Software & Services | AXQ, QOR, RUL |
+| Financial Services | IFL, MFG |
+| Capital Goods | RWC |
+| Food, Beverage & Tobacco | SGLLV |
+| Materials | VAU |
+| Media & Entertainment | OML |
+| Transportation | QUB |
+
+A stock added to the file needs an `industry` too, or the app cannot list it under one.
 
 ## Method
 

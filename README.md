@@ -139,6 +139,11 @@ refreshes them; see *Updating prices*.
 
 The app has three tabs: **Research screener**, **Live watchlist** and **Strategy backtest**.
 
+The **Industry** list above the tabs narrows all three to one industry (ASX's GICS industry
+groups, 24 of them); it starts on *All industries*. Ranks and the slight, moderate and high trend
+grades still compare each stock with the whole list, not just its industry. In the backtest,
+stocks you switched off and trades you unticked in other industries are remembered.
+
 The screener shows one table of every stock that has a price file, for the horizon you pick
 (short or long). Stocks are ranked by reliability score; stocks with fewer than 2 tests (no
 score) come after them, and stocks with too little history to analyse (under 250 trading
